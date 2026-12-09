@@ -242,8 +242,16 @@
     color: var(--muted); display: grid; place-items: center; cursor: pointer;
   }
   .tool-btn svg { width: 15px; height: 15px; }
-  .tool-btn.playing { border-color: var(--gold); color: var(--gold-bright); }
-  .card-tools + .pair-line { padding-right: 70px; }
+  .card-tools + .pair-line { padding-right: 40px; }
+  .line-play {
+    flex: none; margin-left: auto; align-self: center;
+    width: 26px; height: 26px; border-radius: 50%; padding: 0;
+    border: 1px solid var(--border); background: transparent;
+    color: inherit; opacity: 0.75; display: grid; place-items: center;
+    cursor: pointer;
+  }
+  .line-play svg { width: 13px; height: 13px; }
+  .line-play.playing { border-color: currentColor; opacity: 1; }
   .edit-area {
     width: 100%; box-sizing: border-box; resize: vertical; min-height: 76px;
     background: var(--surface-2); color: var(--text);
@@ -371,6 +379,6 @@
   </div>
 
 </div>
-<script src="./js/live.js?v=14"></script>
+<script src="./js/live.js?v=15"></script>
 </body>
 </html>

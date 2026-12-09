@@ -143,6 +143,48 @@
     transition: transform 160ms var(--ease), background-color 180ms var(--ease), box-shadow 180ms var(--ease), opacity 180ms var(--ease);
   }
   .mic svg { width: 20px; height: 20px; }
+  /* Mic state animation — idle: slow gold ripple + gentle breathing so
+     "ready" is obvious; recording: fast red ripples + glow + dancing
+     EQ bars so "capturing" is unmistakable. */
+  .mic { animation: breathe 3.2s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .mic .ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 2px solid rgba(238, 201, 106, 0.5);
+    opacity: 0; pointer-events: none;
+    animation: ringPulse 2.8s ease-out infinite;
+  }
+  .mic .ring.r2 { animation-delay: 1.4s; }
+  @keyframes ringPulse {
+    0% { transform: scale(1); opacity: 0.55; }
+    70% { opacity: 0; }
+    100% { transform: scale(1.85); opacity: 0; }
+  }
+  .mic.recording .ring {
+    animation-duration: 1.5s;
+    border-color: rgba(255, 120, 130, 0.7);
+  }
+  .mic.recording .ring.r2 { animation-delay: 0.75s; }
+  .eq {
+    display: flex; gap: 3px; align-items: flex-end; height: 14px;
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  .eq i {
+    width: 4px; height: 100%; border-radius: 2px;
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold-deep));
+    transform-origin: bottom; transform: scaleY(0.25);
+  }
+  #livePanel.is-live .eq { opacity: 1; }
+  #livePanel.is-live .eq i { animation: eqDance 0.9s ease-in-out infinite alternate; }
+  #livePanel.is-live .eq i:nth-child(1) { animation-duration: 0.8s; }
+  #livePanel.is-live .eq i:nth-child(2) { animation-duration: 0.55s; animation-delay: 0.12s; }
+  #livePanel.is-live .eq i:nth-child(3) { animation-duration: 1s; animation-delay: 0.05s; }
+  #livePanel.is-live .eq i:nth-child(4) { animation-duration: 0.65s; animation-delay: 0.2s; }
+  #livePanel.is-live .eq i:nth-child(5) { animation-duration: 0.85s; animation-delay: 0.08s; }
+  @keyframes eqDance { from { transform: scaleY(0.18); } to { transform: scaleY(1); } }
+  @media (prefers-reduced-motion: reduce) {
+    .mic, .mic .ring, #livePanel.is-live .eq i { animation: none; }
+  }
   .mic:active { transform: scale(0.96); }
   .mic:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
   .mic.recording {
@@ -280,9 +322,12 @@
     <div id="liveBox" aria-live="polite"></div>
     <div class="rec-wrap">
       <button class="mic" id="liveMicBtn" aria-label="Live စပြောရန် နှိပ်ပါ">
+        <span class="ring r1"></span>
+        <span class="ring r2"></span>
         <svg id="liveMicIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18.5v3"/></svg>
         <svg id="liveStopIcon" viewBox="0 0 24 24" hidden><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg>
       </button>
+      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <p class="rec-meta"><span class="nums" id="liveTime">0:00</span><span id="liveHint">နှိပ်ပြီး စကားပြောပါ — စာသား တန်းပေါ်မယ်</span></p>
     </div>
     <p class="err" id="liveErr" hidden></p>
@@ -307,6 +352,6 @@
   </div>
 
 </div>
-<script src="./js/live.js?v=10"></script>
+<script src="./js/live.js?v=11"></script>
 </body>
 </html>

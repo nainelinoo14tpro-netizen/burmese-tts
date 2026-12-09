@@ -11,6 +11,7 @@
   'use strict';
 
   var $ = function (id) { return document.getElementById(id); };
+  var livePanel = $('livePanel');
   var liveMicBtn = $('liveMicBtn');
   var liveMicIcon = $('liveMicIcon');
   var liveStopIcon = $('liveStopIcon');
@@ -81,6 +82,7 @@
   }
 
   function setLiveUi(on) {
+    livePanel.classList.toggle('is-live', on);
     liveMicBtn.classList.toggle('recording', on);
     liveMicIcon.hidden = on;
     liveStopIcon.hidden = !on;

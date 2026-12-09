@@ -174,7 +174,7 @@ async function loadModel() {
       }
       buffers[file.key] = buf;
       base += file.size;
-      report(file, file.size, false);
+      report(file, 0, false);
     }
     els.dlFile.textContent = 'model ကို ပြင်ဆင်နေတယ်';
     els.modelState.textContent = 'ပြင်ဆင်နေတယ်';

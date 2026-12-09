@@ -20,7 +20,6 @@
   var liveErr = $('liveErr');
   var pairsView = $('pairsView');
   var pairsEmpty = $('pairsEmpty');
-  var copyBtn = $('copyBtn');
   var clearBtn = $('clearBtn');
   var transToggleBtn = $('transToggle');
 
@@ -121,48 +120,10 @@
       });
       pairsView.appendChild(card);
     });
-    copyBtn.disabled = !entries.length;
     clearBtn.disabled = !entries.length;
     // The results view scrolls internally (the page itself never moves):
     // a new card scrolls the inner view to the newest entry.
     if (scrollNew) pairsView.scrollTop = pairsView.scrollHeight;
-  }
-
-  function entryText(e) {
-    var lines = [];
-    if (showLangs[e.code]) lines.push(TAG[e.code] + '-' + e.orig);
-    ORDER.forEach(function (code) {
-      if (code === e.code || !showLangs[code]) return;
-      var t = e.trans[code];
-      if (t) lines.push(TAG[code] + '-' + t);
-    });
-    return lines.join('\n');
-  }
-
-  copyBtn.addEventListener('click', function () {
-    var text = entries.map(entryText).join('\n\n');
-    if (!text) return;
-    function done() {
-      var old = copyBtn.textContent;
-      copyBtn.textContent = 'Copy ယူပြီး ✓';
-      setTimeout(function () { copyBtn.textContent = old; }, 1200);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text); done(); });
-    } else {
-      fallbackCopy(text);
-      done();
-    }
-  });
-  function fallbackCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); } catch (e) { /* ignore */ }
-    ta.remove();
   }
 
   clearBtn.addEventListener('click', function () {
@@ -276,6 +237,9 @@
         }
       }
       liveBox.textContent = interim;
+      // Auto-scroll: the newest spoken words stay in view as the
+      // interim text grows past the box height.
+      liveBox.scrollTop = liveBox.scrollHeight;
     };
 
     r.onerror = function (ev) {

@@ -185,7 +185,7 @@
   .trans-toggle.active { border-color: var(--gold); color: var(--gold-bright); }
   .ctl-row { display: flex; justify-content: center; margin-top: 6px; }
   #liveBox {
-    height: 40px; overflow: hidden;
+    height: 40px; overflow-x: hidden; overflow-y: auto;
     background: var(--surface-2); border: 1px dashed var(--border);
     border-radius: var(--r-md); padding: 6px 10px; color: var(--gold-bright);
     font-size: 0.875rem; line-height: 1.45;
@@ -269,7 +269,6 @@
       <h2>စာသား ရလဒ်</h2>
       <div class="head-btns">
         <button class="btn ghost small" id="clearBtn" disabled>ရှင်းမယ်</button>
-        <button class="btn gold small" id="copyBtn" disabled>Copy ယူမယ်</button>
       </div>
     </div>
     <div id="pairsView">
@@ -308,6 +307,6 @@
   </div>
 
 </div>
-<script src="./js/live.js?v=9"></script>
+<script src="./js/live.js?v=10"></script>
 </body>
 </html>

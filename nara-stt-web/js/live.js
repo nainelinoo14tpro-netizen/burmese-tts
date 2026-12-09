@@ -53,6 +53,8 @@
   var transOn = true;
   var entries = []; // { orig, code, showTrans, trans: {code: string|null} }
   var transChain = Promise.resolve();
+  var lastResultTs = 0;
+  var watchdogId = null;
 
   function curCode() { return LANGS[lang].code; }
 
@@ -225,13 +227,21 @@
     r.maxAlternatives = 1;
 
     r.onresult = function (ev) {
+      if (rec !== r) return; // stale instance from before a restart
+      lastResultTs = Date.now();
       var interim = '';
       for (var i = ev.resultIndex; i < ev.results.length; i++) {
         var res = ev.results[i];
         var txt = res[0] && res[0].transcript ? res[0].transcript : '';
         if (res.isFinal) {
           var t = txt.trim();
-          if (t) addEntry(t);
+          if (t) {
+            // A render/translation fault must never silently swallow a
+            // finished sentence: surface it on the page instead.
+            try { addEntry(t); } catch (err) {
+              showLiveError('စာသားရေးရာမှာ ပြဿနာ ဖြစ်ပါတယ်: ' + (err && err.message ? err.message : err));
+            }
+          }
         } else {
           interim += txt;
         }
@@ -240,6 +250,7 @@
     };
 
     r.onerror = function (ev) {
+      if (rec !== r) return; // stale instance from before a restart
       var code = ev.error || '';
       if (code === 'language-not-supported') {
         wantOn = false;
@@ -261,19 +272,48 @@
     };
 
     r.onend = function () {
+      if (rec !== r) return; // stale instance from before a restart
       running = false;
       if (wantOn) {
-        setTimeout(function () {
-          if (wantOn && !running) {
-            try { r.start(); running = true; } catch (e) { /* already running */ }
-          }
-        }, 250);
+        // Restart with a FRESH recognizer: on Android Chrome, calling
+        // start() again on an ended instance can silently never deliver
+        // results again — the session looks alive (timer runs, mic icon
+        // pulses) but no text ever arrives. That is the freeze the user
+        // hit on 2026-12-09 21:47.
+        setTimeout(function () { if (wantOn) restartRecognizer(); }, 250);
       } else {
         setLiveUi(false);
         stopTimer();
+        stopWatchdog();
       }
     };
     return r;
+  }
+
+  function restartRecognizer() {
+    var old = rec;
+    rec = null;
+    running = false;
+    if (old) { try { old.stop(); } catch (e) { /* ignore */ } }
+    lastResultTs = Date.now();
+    if (wantOn) {
+      rec = buildRecognizer();
+      try { rec.start(); running = true; } catch (e) { /* already running */ }
+    }
+  }
+
+  // If the speech service stalls (no interim or final for 12s while the
+  // session should be live), force a fresh recognizer instead of
+  // sitting frozen forever.
+  function startWatchdog() {
+    stopWatchdog();
+    lastResultTs = Date.now();
+    watchdogId = setInterval(function () {
+      if (wantOn && Date.now() - lastResultTs > 12000) restartRecognizer();
+    }, 3000);
+  }
+  function stopWatchdog() {
+    if (watchdogId) { clearInterval(watchdogId); watchdogId = null; }
   }
 
   function stopLive() {
@@ -282,6 +322,7 @@
     if (rec && running) { try { rec.stop(); } catch (e) { /* ignore */ } }
     setLiveUi(false);
     stopTimer();
+    stopWatchdog();
   }
 
   liveMicBtn.addEventListener('click', function () {
@@ -289,10 +330,11 @@
     if (!wantOn) {
       wantOn = true;
       netErrCount = 0;
-      if (!rec) rec = buildRecognizer();
+      rec = buildRecognizer(); // always a fresh instance (see restart note)
       try { rec.start(); running = true; } catch (e) { /* already running */ }
       setLiveUi(true);
       startTimer();
+      startWatchdog();
     } else {
       stopLive();
     }
@@ -316,17 +358,11 @@
     });
     liveBox.style.color = { my: '#eec96a', en: '#6ec1ff', th: '#ff8fab' }[LANGS[code].code];
     if (rec) {
+      // Language switch mid-session: swap in a fresh recognizer with
+      // the new language, keeping the session (and timer) running.
       var wasOn = wantOn;
-      wantOn = false; // stop the old recognizer without touching the UI/timer
-      try { rec.stop(); } catch (e) { /* ignore */ }
-      rec = null;
-      running = false;
-      if (wasOn) {
-        wantOn = true;
-        netErrCount = 0;
-        rec = buildRecognizer();
-        try { rec.start(); running = true; } catch (e) { /* already running */ }
-      }
+      if (wasOn) netErrCount = 0;
+      restartRecognizer();
     }
   }
   Object.keys(langBtns).forEach(function (k) {

@@ -76,8 +76,8 @@
     liveMicIcon.hidden = on;
     liveStopIcon.hidden = !on;
     liveHint.textContent = on
-      ? 'နားထောင်နေတယ် — ရပ်ဖို့ နောက်တစ်ခါ နှိပ်ပါ'
-      : 'ခလုတ်ကို နှိပ်ပြီး စကားပြောပါ — စာသား တန်းပေါ်လာမယ်';
+      ? 'နားထောင်နေတယ် — ရပ်ဖို့ ထပ်နှိပ်ပါ'
+      : 'နှိပ်ပြီး စကားပြောပါ — စာသား တန်းပေါ်မယ်';
   }
 
   // ---------------------------------------------------------------------
@@ -115,9 +115,9 @@
     });
     copyBtn.disabled = !entries.length;
     clearBtn.disabled = !entries.length;
-    // No auto-scroll: the results panel sits above the mic in the current
-    // layout, and yanking the page while the user is speaking is hostile.
-    void scrollNew;
+    // The results view scrolls internally (the page itself never moves):
+    // a new card scrolls the inner view to the newest entry.
+    if (scrollNew) pairsView.scrollTop = pairsView.scrollHeight;
   }
 
   function entryText(e) {

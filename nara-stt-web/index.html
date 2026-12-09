@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0e">
+<title>အသံ → စာ · Nara SAR မြန်မာ Speech-to-Text</title>
+<meta name="description" content="မြန်မာလို ပြောလိုက်တာနဲ့ စာသား ထွက်လာတဲ့ web app — Nara SAR, ဖုန်းထဲမှာပဲ အလုပ်လုပ်တယ်">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d9a83f'/%3E%3Cg fill='%23201703'%3E%3Crect x='14' y='26' width='5' height='12' rx='2.5'/%3E%3Crect x='23' y='18' width='5' height='28' rx='2.5'/%3E%3Crect x='32' y='24' width='5' height='16' rx='2.5'/%3E%3Crect x='41' y='14' width='5' height='36' rx='2.5'/%3E%3Crect x='50' y='27' width='5' height='10' rx='2.5'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  /* Nara dark studio theme, gold accent. One font family (Padauk),
+     three body sizes (--fs-h / --fs-body / --fs-sm); the brand <h1> is
+     exempt. Transitions name explicit properties, one ease curve. */
+  :root {
+    color-scheme: dark;
+    --bg: #0b0c0e;
+    --surface: #14161a;
+    --surface-2: #1d2026;
+    --surface-3: #262a32;
+    --border: #2a2e37;
+    --text: #f4f1ea;
+    --muted: #a7adb8;
+    --gold: #d9a83f;
+    --gold-bright: #eec96a;
+    --gold-deep: #c1922f;
+    --gold-ink: #201703;
+    --gold-soft: rgba(217, 168, 63, 0.13);
+    --error-bg: #2e1a1a;
+    --error-border: #5f3230;
+    --error-text: #f0b9b3;
+    --fs-h: 1.0625rem;
+    --fs-body: 0.875rem;
+    --fs-sm: 0.75rem;
+    --r-lg: 20px;
+    --r-md: 14px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Padauk", "Noto Sans Myanmar", "Myanmar Text", system-ui, sans-serif;
+    font-size: var(--fs-body);
+    line-height: 1.6;
+  }
+  .nums { font-variant-numeric: tabular-nums; }
+  .app {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+    background:
+      radial-gradient(120% 300px at 50% -80px, rgba(217, 168, 63, 0.15), rgba(217, 168, 63, 0) 70%);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 100dvh;
+  }
+
+  /* ---------- Masthead ---------- */
+  .masthead { display: flex; align-items: center; gap: 12px; padding: 2px 2px 0; }
+  .brand-mark { flex: none; line-height: 0; }
+  .brand-mark svg { width: 44px; height: 44px; display: block; }
+  .masthead h1 {
+    margin: 0;
+    font-size: 1.625rem;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .tagline { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-body); }
+
+  /* ---------- Panels ---------- */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 16px;
+  }
+  .panel h2 { margin: 0; font-size: var(--fs-h); line-height: 1.4; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .note { color: var(--muted); font-size: var(--fs-sm); margin: 8px 0 0; }
+  .state-text { color: var(--gold-bright); font-size: var(--fs-sm); font-weight: 700; }
+
+  /* ---------- Progress bars ---------- */
+  .bar {
+    height: 8px;
+    background: var(--surface-3);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 12px;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--gold-deep), var(--gold-bright));
+    border-radius: 99px;
+    transition: width 180ms var(--ease);
+  }
+  .dl-meta {
+    display: flex; justify-content: space-between; gap: 10px;
+    margin: 8px 0 0; font-size: var(--fs-sm); color: var(--muted);
+  }
+  .dl-meta .nums { color: var(--text); white-space: nowrap; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-body);
+    font-weight: 700;
+    border-radius: var(--r-md);
+    min-height: 44px;
+    padding: 8px 16px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background-color 180ms var(--ease), border-color 180ms var(--ease), opacity 180ms var(--ease);
+  }
+  .btn:active { background: var(--surface-3); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.gold {
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+    border-color: var(--gold-deep);
+    color: var(--gold-ink);
+  }
+  .btn.ghost { background: transparent; }
+  .btn.small { min-height: 36px; padding: 4px 12px; font-size: var(--fs-sm); }
+
+  /* ---------- Recorder ---------- */
+  .rec-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 10px; }
+  .mic {
+    width: 96px; height: 96px;
+    border-radius: 50%;
+    border: 1px solid var(--gold-deep);
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+    color: var(--gold-ink);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 30px rgba(217, 168, 63, 0.25);
+    transition: transform 160ms var(--ease), background-color 180ms var(--ease), box-shadow 180ms var(--ease), opacity 180ms var(--ease);
+  }
+  .mic svg { width: 40px; height: 40px; }
+  .mic:active { transform: scale(0.96); }
+  .mic:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .mic.recording {
+    background: var(--surface-3);
+    color: var(--gold-bright);
+    border-color: var(--gold);
+    animation: micpulse 1.6s var(--ease) infinite;
+  }
+  @keyframes micpulse {
+    0% { box-shadow: 0 0 0 0 rgba(217, 168, 63, 0.45); }
+    70% { box-shadow: 0 0 0 18px rgba(217, 168, 63, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(217, 168, 63, 0); }
+  }
+  #wave { width: 100%; height: 72px; display: block; }
+  .rec-meta {
+    display: flex; gap: 10px; align-items: baseline; margin: 0;
+    color: var(--muted); font-size: var(--fs-body);
+  }
+  .rec-meta .nums { color: var(--text); font-weight: 700; }
+  .divider {
+    display: flex; align-items: center; gap: 12px;
+    color: var(--muted); font-size: var(--fs-sm); margin: 14px 0 10px;
+  }
+  .divider::before, .divider::after {
+    content: ""; flex: 1; height: 1px; background: var(--border);
+  }
+  .file-btn { width: 100%; }
+  .err {
+    background: var(--error-bg);
+    border: 1px solid var(--error-border);
+    color: var(--error-text);
+    border-radius: var(--r-md);
+    padding: 10px 12px;
+    margin: 12px 0 0;
+    font-size: var(--fs-body);
+  }
+
+  /* ---------- Stages ---------- */
+  .stages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .stages li {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--muted); font-size: var(--fs-body);
+    transition: color 180ms var(--ease);
+  }
+  .stages .dot {
+    flex: none; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--surface-3); border: 1px solid var(--border);
+    transition: background-color 180ms var(--ease), border-color 180ms var(--ease);
+  }
+  .stages li.active { color: var(--text); font-weight: 700; }
+  .stages li.active .dot { background: var(--gold); border-color: var(--gold-bright); animation: dotpulse 1.2s var(--ease) infinite; }
+  .stages li.done { color: var(--muted); }
+  .stages li.done .dot { background: var(--gold-deep); border-color: var(--gold-deep); animation: none; }
+  .stages .nums { margin-left: auto; color: var(--gold-bright); font-size: var(--fs-sm); }
+  @keyframes dotpulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.35); }
+  }
+
+  /* ---------- Result ---------- */
+  textarea {
+    width: 100%;
+    margin-top: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-body);
+    line-height: 1.7;
+    padding: 12px;
+    resize: vertical;
+    min-height: 132px;
+  }
+  textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  textarea::placeholder { color: var(--muted); }
+
+  footer { margin-top: auto; padding: 4px 2px 0; }
+  footer p { color: var(--muted); font-size: var(--fs-sm); margin: 0; text-align: center; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mic.recording, .stages li.active .dot { animation: none; }
+    .bar-fill, .btn, .mic { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="masthead">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#d9a83f"/><g fill="#201703"><rect x="14" y="26" width="5" height="12" rx="2.5"/><rect x="23" y="18" width="5" height="28" rx="2.5"/><rect x="32" y="24" width="5" height="16" rx="2.5"/><rect x="41" y="14" width="5" height="36" rx="2.5"/><rect x="50" y="27" width="5" height="10" rx="2.5"/></g></svg>
+    </div>
+    <div>
+      <h1>အသံ → စာ</h1>
+      <p class="tagline">မြန်မာလို ပြောလိုက်ပါ၊ စာသား ထွက်လာပါမယ်။ ပြောင်းတာကို ဖုန်းထဲမှာပဲ လုပ်တယ်။</p>
+    </div>
+  </header>
+
+  <section class="panel" id="modelCard">
+    <div class="panel-head">
+      <h2>Model အခြေအနေ</h2>
+      <span class="state-text" id="modelState">စစ်ဆေးနေတယ်</span>
+    </div>
+    <div id="dlWrap">
+      <div class="bar"><div class="bar-fill" id="dlBar"></div></div>
+      <p class="dl-meta"><span id="dlFile">model ဖိုင်တွေ စစ်ဆေးနေတယ်</span><span class="nums" id="dlNums">0.0 MB / 449.8 MB · 0%</span></p>
+      <p class="note">ပထမအကြိမ် တစ်ခါသာ ဒေါင်းလုဒ် လုပ်ရတယ် (စုစုပေါင်း 449.8 MB)။ နောက်အကြိမ်တွေ ဖုန်းထဲမှာ သိမ်းထားတဲ့ model ကိုပဲ သုံးတယ်၊ အင်တာနက် မလိုတော့ဘူး။</p>
+      <button class="btn ghost" id="retryBtn" hidden style="margin-top:10px">ပြန်စမ်းမယ်</button>
+    </div>
+    <div id="modelReady" hidden>
+      <p class="note" style="margin-top:10px">model အဆင်သင့်ဖြစ်ပြီ။ အင်တာနက် မရှိလည်း သုံးလို့ရတယ်။</p>
+      <button class="btn ghost small" id="wipeBtn" style="margin-top:8px">ဒေါင်းလုဒ်ထားတဲ့ model ဖျက်မယ် (449.8 MB ပြန်ရမယ်)</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>အသံသွင်းပါ</h2>
+    <div class="rec-wrap">
+      <button class="mic" id="micBtn" disabled aria-label="အသံသွင်းရန် နှိပ်ပါ">
+        <svg id="micIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18.5v3"/></svg>
+        <svg id="stopIcon" viewBox="0 0 24 24" hidden><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg>
+      </button>
+      <canvas id="wave" width="600" height="144" aria-hidden="true"></canvas>
+      <p class="rec-meta"><span class="nums" id="recTime">0:00</span><span id="recHint">model ဒေါင်းလုဒ် ပြီးမှ သွင်းလို့ရမယ်</span></p>
+    </div>
+    <div class="divider"><span>သို့မဟုတ်</span></div>
+    <label class="btn file-btn" id="fileLabel">
+      <input type="file" id="fileInput" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm" hidden disabled>
+      audio file ရွေးမယ်
+    </label>
+    <p class="note" id="fileName">wav, mp3, m4a ဖိုင်များ ရတယ်</p>
+    <p class="err" id="errBox" hidden></p>
+  </section>
+
+  <section class="panel" id="stagePanel" hidden>
+    <ol class="stages">
+      <li data-stage="1"><span class="dot"></span>အသံဖတ်နေတယ်</li>
+      <li data-stage="2"><span class="dot"></span>model နဲ့ ပြောင်းနေတယ်<span class="nums" id="chunkInfo"></span></li>
+      <li data-stage="3"><span class="dot"></span>စာသားထုတ်နေတယ်</li>
+    </ol>
+    <div class="bar"><div class="bar-fill" id="stBar"></div></div>
+    <p class="dl-meta"><span id="stLabel">အသံကို ပြင်ဆင်နေတယ်</span><span class="nums" id="stNums"></span></p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>စာသား ရလဒ်</h2>
+      <button class="btn gold small" id="copyBtn" disabled>Copy ယူမယ်</button>
+    </div>
+    <textarea id="result" placeholder="အသံကို ပြောင်းထားတဲ့ စာသား ဒီနေရာမှာ ပေါ်လာပါမယ်။ ပြင်ရေးလိုလည်း ရပါတယ်။"></textarea>
+    <p class="note" id="resultMeta"></p>
+  </section>
+
+  <footer>
+    <p>Speech-to-text: Nara SAR (YeeNyunn/nara-sar), Apache-2.0 · Base model: Meta omniASR-CTC-300M</p>
+  </footer>
+
+</div>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

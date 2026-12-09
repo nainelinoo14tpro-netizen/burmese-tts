@@ -12,7 +12,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d9a83f'/%3E%3Cg fill='%23201703'%3E%3Crect x='14' y='26' width='5' height='12' rx='2.5'/%3E%3Crect x='23' y='18' width='5' height='28' rx='2.5'/%3E%3Crect x='32' y='24' width='5' height='16' rx='2.5'/%3E%3Crect x='41' y='14' width='5' height='36' rx='2.5'/%3E%3Crect x='50' y='27' width='5' height='10' rx='2.5'/%3E%3C/g%3E%3C/svg%3E">
 <style>
   /* Nara dark studio theme, gold accent. Padauk first in the stack;
-     Thai script falls through to the system Thai font. */
+     Thai script falls through to the system Thai font.
+     Layout order per the user's own mockup (2026-12-09): results panel
+     on top, then interim strip, mic, and the language bar at the bottom. */
   :root {
     color-scheme: dark;
     --bg: #0b0c0e;
@@ -82,7 +84,7 @@
   .panel h2 { margin: 0; font-size: var(--fs-h); line-height: 1.4; }
   .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .head-btns { display: flex; gap: 8px; }
-  .note { color: var(--muted); font-size: var(--fs-sm); margin: 8px 0 0; }
+  .note { color: var(--muted); font-size: var(--fs-sm); margin: 10px 0 0; }
   .err {
     background: var(--error-bg);
     border: 1px solid var(--error-border);
@@ -120,7 +122,7 @@
   .btn.small { min-height: 36px; padding: 4px 12px; font-size: var(--fs-sm); }
 
   /* ---------- Recorder ---------- */
-  .rec-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 10px; }
+  .rec-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 14px; }
   .mic {
     width: 96px; height: 96px;
     border-radius: 50%;
@@ -168,13 +170,14 @@
     color: var(--gold-ink);
   }
   .trans-toggle {
-    margin-top: 10px; appearance: none; border: 1px solid var(--border); background: var(--surface);
+    appearance: none; border: 1px solid var(--border); background: var(--surface);
     color: var(--muted); font: inherit; font-size: 13px; font-weight: 700;
     min-height: 36px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
   }
   .trans-toggle.active { border-color: var(--gold); color: var(--gold-bright); }
+  .ctl-row { display: flex; justify-content: center; margin-top: 14px; }
   #liveBox {
-    min-height: 3.4em; margin-top: 12px;
+    min-height: 3.4em;
     background: var(--surface-2); border: 1px dashed var(--border);
     border-radius: var(--r-md); padding: 10px 12px; color: var(--gold-bright);
     font-size: 1rem;
@@ -230,26 +233,6 @@
     </div>
   </header>
 
-  <section class="panel" id="livePanel">
-    <h2>Live ပြောပါ (Online)</h2>
-    <div class="mode-switch" style="margin-top:12px" aria-label="ဘာသာစကား ရွေးရန်">
-      <button id="langMy" class="active" type="button">မြန်မာ</button>
-      <button id="langEn" type="button">English</button>
-      <button id="langTh" type="button">ไทย</button>
-    </div>
-    <button id="transToggle" class="trans-toggle active" type="button">ဘာသာပြန် · ဖွင့်</button>
-    <div class="rec-wrap">
-      <button class="mic" id="liveMicBtn" aria-label="Live စပြောရန် နှိပ်ပါ">
-        <svg id="liveMicIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18.5v3"/></svg>
-        <svg id="liveStopIcon" viewBox="0 0 24 24" hidden><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg>
-      </button>
-      <p class="rec-meta"><span class="nums" id="liveTime">0:00</span><span id="liveHint">ခလုတ်ကို နှိပ်ပြီး စကားပြောပါ — စာသား တန်းပေါ်လာမယ်</span></p>
-    </div>
-    <div id="liveBox" aria-live="polite"></div>
-    <p class="err" id="liveErr" hidden></p>
-    <p class="note">Internet လိုပါတယ် · Chrome ရဲ့ speech service ကို သုံးတယ် · ပြောမယ့် ဘာသာစကားကို အရင် ရွေးပါ (တစ်ခါမှာ တစ်မျိုးပဲ) · ဘာသာပြန် ဖွင့်ထားရင် ပြောတဲ့ ဘာသာအပြင် ကျန် ၂ မျိုးပါ တစ်ခါတည်း ပြန်ပေးတယ် · အသံကို Google service ဆီ ပို့ပြီး ပြောင်းတာပါ</p>
-  </section>
-
   <section class="panel">
     <div class="panel-head">
       <h2>စာသား ရလဒ်</h2>
@@ -263,11 +246,32 @@
     </div>
   </section>
 
+  <section class="panel" id="livePanel">
+    <div id="liveBox" aria-live="polite"></div>
+    <div class="rec-wrap">
+      <button class="mic" id="liveMicBtn" aria-label="Live စပြောရန် နှိပ်ပါ">
+        <svg id="liveMicIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18.5v3"/></svg>
+        <svg id="liveStopIcon" viewBox="0 0 24 24" hidden><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg>
+      </button>
+      <p class="rec-meta"><span class="nums" id="liveTime">0:00</span><span id="liveHint">ခလုတ်ကို နှိပ်ပြီး စကားပြောပါ — စာသား တန်းပေါ်လာမယ်</span></p>
+    </div>
+    <p class="err" id="liveErr" hidden></p>
+    <div class="ctl-row">
+      <button id="transToggle" class="trans-toggle active" type="button">ဘာသာပြန် · ဖွင့်</button>
+    </div>
+    <div class="mode-switch" style="margin-top:12px" aria-label="ဘာသာစကား ရွေးရန်">
+      <button id="langMy" class="active" type="button">မြန်မာ</button>
+      <button id="langEn" type="button">English</button>
+      <button id="langTh" type="button">ไทย</button>
+    </div>
+    <p class="note">Internet လိုပါတယ် · Chrome ရဲ့ speech service ကို သုံးတယ် · ပြောမယ့် ဘာသာစကားကို အရင် ရွေးပါ (တစ်ခါမှာ တစ်မျိုးပဲ) · ဘာသာပြန် ဖွင့်ထားရင် ပြောတဲ့ ဘာသာအပြင် ကျန် ၂ မျိုးပါ တစ်ခါတည်း ပြန်ပေးတယ် · အသံကို Google service ဆီ ပို့ပြီး ပြောင်းတာပါ</p>
+  </section>
+
   <footer>
     <p>Speech: Chrome speech service (online) · ဘာသာပြန်: free online services</p>
   </footer>
 
 </div>
-<script src="./js/live.js?v=5"></script>
+<script src="./js/live.js?v=6"></script>
 </body>
 </html>

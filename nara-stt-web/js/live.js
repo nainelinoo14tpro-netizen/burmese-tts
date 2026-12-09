@@ -115,11 +115,9 @@
     });
     copyBtn.disabled = !entries.length;
     clearBtn.disabled = !entries.length;
-    if (scrollNew && entries.length) {
-      var cards = pairsView.querySelectorAll('.pair-card');
-      var last = cards[cards.length - 1];
-      if (last) last.scrollIntoView({ block: 'nearest' });
-    }
+    // No auto-scroll: the results panel sits above the mic in the current
+    // layout, and yanking the page while the user is speaking is hostile.
+    void scrollNew;
   }
 
   function entryText(e) {

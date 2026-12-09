@@ -197,6 +197,12 @@
     background: linear-gradient(180deg, var(--gold-bright), var(--gold));
     color: var(--gold-ink);
   }
+  .trans-toggle {
+    margin-top: 10px; appearance: none; border: 1px solid var(--border); background: var(--surface);
+    color: var(--muted); font: inherit; font-size: 13px; font-weight: 700;
+    min-height: 36px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  }
+  .trans-toggle.active { border-color: var(--gold); color: var(--gold-bright); }
   #liveBox {
     min-height: 3.4em; margin-top: 12px;
     background: var(--surface-2); border: 1px dashed var(--border);
@@ -313,6 +319,7 @@
       <button id="langMy" class="active" type="button">မြန်မာ</button>
       <button id="langEn" type="button">English</button>
     </div>
+    <button id="transToggle" class="trans-toggle active" type="button">ဘာသာပြန် · ဖွင့်</button>
     <div class="rec-wrap">
       <button class="mic" id="liveMicBtn" aria-label="Live စပြောရန် နှိပ်ပါ">
         <svg id="liveMicIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18.5v3"/></svg>
@@ -322,7 +329,7 @@
     </div>
     <div id="liveBox" aria-live="polite"></div>
     <p class="err" id="liveErr" hidden></p>
-    <p class="note">Internet လိုပါတယ် · Chrome ရဲ့ speech service ကို သုံးတယ် · ဘာသာစကား တစ်ခုချင်း ရွေးရတယ် (မြန်မာ နဲ့ English ရောပြောရင် အဓိက ပြောမယ့် ဘာသာကို ရွေးပါ) · အသံကို Google service ဆီ ပို့ပြီး ပြောင်းတာပါ — Offline ပုံစံလို ဖုန်းထဲမှာပဲ လုပ်တာ မဟုတ်ပါ</p>
+    <p class="note">Internet လိုပါတယ် · Chrome ရဲ့ speech service ကို သုံးတယ် · ဘာသာစကား တစ်ခုချင်း ရွေးရတယ် (မြန်မာ နဲ့ English ရောပြောရင် အဓိက ပြောမယ့် ဘာသာကို ရွေးပါ) · အသံကို Google service ဆီ ပို့ပြီး ပြောင်းတာပါ — Offline ပုံစံလို ဖုန်းထဲမှာပဲ လုပ်တာ မဟုတ်ပါ · ဘာသာပြန်လည်း free online service သုံးတယ်, စာကြောင်း တစ်ကြောင်း ပြီးမှ ပြန်ပေးတာပါ</p>
   </section>
 
   <section class="panel" id="stagePanel" hidden>
@@ -350,6 +357,6 @@
 
 </div>
 <script type="module" src="./js/app.js"></script>
-<script src="./js/live.js?v=3"></script>
+<script src="./js/live.js?v=4"></script>
 </body>
 </html>

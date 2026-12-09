@@ -43,6 +43,10 @@
   var timerId = null;
   var lang = 'my-MM';
   var langLabel = 'မြန်မာ';
+  var transOn = true;
+  var entries = [];
+  var sessionBase = '';
+  var transChain = Promise.resolve();
 
   function fmtClock(ms) {
     var s = Math.floor(ms / 1000);
@@ -89,7 +93,9 @@
         var res = ev.results[i];
         var txt = res[0] && res[0].transcript ? res[0].transcript : '';
         if (res.isFinal) {
-          if (txt) appendFinal(txt);
+          if (txt) {
+            if (transOn) addEntry(txt); else appendFinal(txt);
+          }
         } else {
           interim += txt;
         }
@@ -147,6 +153,8 @@
     if (!wantOn) {
       wantOn = true;
       netErrCount = 0;
+      entries = [];
+      sessionBase = result.value;
       if (!rec) rec = buildRecognizer();
       try { rec.start(); running = true; } catch (e) { /* already running */ }
       setLiveUi(true);
@@ -189,6 +197,76 @@
   }
   langMyBtn.addEventListener('click', function () { setLang('my-MM', 'မြန်မာ'); });
   langEnBtn.addEventListener('click', function () { setLang('en-US', 'English'); });
+
+  // ---------------------------------------------------------------------
+  // Paired translation. Each finished sentence is rendered as two lines:
+  //   mm-<original>      eng-<original>
+  //   eng-<translation>  mm-<translation>
+  // Engine chain: Google gtx endpoint, then MyMemory. Translations run
+  // sequentially so pairs stay in speaking order. A failed translation
+  // drops its second line instead of blocking the transcript.
+  // ---------------------------------------------------------------------
+  var transToggleBtn = $('transToggle');
+  transToggleBtn.addEventListener('click', function () {
+    transOn = !transOn;
+    transToggleBtn.classList.toggle('active', transOn);
+    transToggleBtn.textContent = transOn ? 'ဘာသာပြန် · ဖွင့်' : 'ဘာသာပြန် · ပိတ်';
+  });
+
+  function translateText(text, from, to) {
+    var body = new URLSearchParams();
+    body.set('q', text);
+    return fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + from + '&tl=' + to + '&dt=t', { method: 'POST', body: body })
+      .then(function (r) { if (!r.ok) throw new Error('gtx'); return r.json(); })
+      .then(function (d) {
+        var out = '';
+        (d[0] || []).forEach(function (seg) { if (seg[0]) out += seg[0]; });
+        if (!out) throw new Error('empty');
+        return out;
+      })
+      .catch(function () {
+        return fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + encodeURIComponent(from + '|' + to))
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var t = d && d.responseData && d.responseData.translatedText;
+            if (!t) throw new Error('mm');
+            return t;
+          });
+      });
+  }
+
+  function addEntry(text) {
+    var isMy = (lang === 'my-MM');
+    var e = {
+      orig: text,
+      origLabel: isMy ? 'mm' : 'eng',
+      transLabel: isMy ? 'eng' : 'mm',
+      trans: null
+    };
+    entries.push(e);
+    renderPairs();
+    var from = isMy ? 'my' : 'en';
+    var to = isMy ? 'en' : 'my';
+    transChain = transChain.then(function () {
+      return translateText(text, from, to).then(function (t) {
+        e.trans = t;
+      }).catch(function () {
+        e.trans = '';
+      }).then(renderPairs);
+    });
+  }
+
+  function renderPairs() {
+    var parts = entries.map(function (e) {
+      var s = e.origLabel + '-' + e.orig;
+      if (e.trans === null) s += '\n' + e.transLabel + '-…';
+      else if (e.trans) s += '\n' + e.transLabel + '-' + e.trans;
+      return s;
+    });
+    var body = parts.join('\n\n');
+    result.value = sessionBase ? (sessionBase.replace(/\s+$/, '') + '\n\n' + body) : body;
+    result.dispatchEvent(new Event('input', { bubbles: true }));
+  }
 
   // ---------------------------------------------------------------------
   // Mode switching. Offline (SAR) elements are owned by app.js; here we

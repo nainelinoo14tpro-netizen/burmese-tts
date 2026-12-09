@@ -116,7 +116,7 @@
       // Every line can be listened to in its own language.
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'line-play' + (speakingEntry === entry && speakingCode === code ? ' playing' : '');
+      b.className = 'line-play' + ((speakingEntry === entry && speakingCode === code) || (tzPlayingEntry === entry && code === 'my') ? ' playing' : '');
       b.setAttribute('aria-label', 'အသံနဲ့ နားထောင်');
       b.innerHTML = SPEAKER_SVG;
       b.addEventListener('click', function () { speakLine(entry, code, text); });
@@ -183,6 +183,8 @@
   }
 
   clearBtn.addEventListener('click', function () {
+    entries.forEach(tzInvalidate);
+    tzStopAudio();
     entries = [];
     transChain = Promise.resolve();
     editingEntry = null;
@@ -266,11 +268,12 @@
 
   function addEntry(text) {
     var from = curCode();
-    var e = { orig: text, code: from, trans: {} };
+    var e = { orig: text, code: from, trans: {}, audioState: 'none', audioUrl: null };
     ORDER.forEach(function (code) { if (code !== from) e.trans[code] = null; });
     entries.push(e);
     renderCards(true);
     queueTranslations(e);
+    tzPregen(e);
   }
 
   // ---------------------------------------------------------------------
@@ -297,12 +300,22 @@
       ORDER.forEach(function (code) { if (code !== e.code) e.trans[code] = null; });
       renderCards(false);
       queueTranslations(e); // translations follow the edited text
+      if (e.code === 'my') { tzInvalidate(e); tzPregen(e); } // Thazin audio follows too
     } else {
       renderCards(false);
     }
   }
 
   function speakLine(e, code, text) {
+    // Burmese originals: once the Thazin pack is downloaded, play its
+    // pre-generated audio; while a line is still generating, fall
+    // through to the phone voice below so Play never waits.
+    if (code === 'my' && e.code === 'my' && tz.state === 'on') {
+      if (tzPlayingEntry === e) { tzStopAudio(); renderCards(false); return; }
+      if (e.audioState === 'ready' && e.audioUrl) { tzPlayEntry(e); return; }
+      tzPregen(e);
+    }
+    tzStopAudio();
     if (!window.speechSynthesis) {
       showLiveError('ဒီ browser မှာ အသံဖတ် feature မရပါ');
       return;
@@ -509,6 +522,139 @@
   Object.keys(langBtns).forEach(function (k) {
     langBtns[k].addEventListener('click', function () { setLang(k); });
   });
+
+  // ---------------------------------------------------------------------
+  // Thazin (Nara) voice pack — optional, Burmese lines only.
+  // The user's design (2026-12-10): Burmese listen defaults to the
+  // phone voice. A download button fetches the Thazin pack (~190 MB,
+  // once, into Cache Storage). Once downloaded, every Burmese line's
+  // audio is pre-generated in the background the moment the line
+  // lands, so Play is instant; while a line is still generating, Play
+  // uses the phone voice (no waiting). Editing a line discards its
+  // old audio and regenerates. eng/th lines always use the phone
+  // voice. The engine is the proven Nara Mini v1 browser engine
+  // (js/nara/), models stream from the public HF repo.
+  // ---------------------------------------------------------------------
+  var thazinBtn = $('thazinBtn');
+  var thazinDel = $('thazinDel');
+  var tz = { state: 'checking', tts: null, front: null, meta: null, chain: Promise.resolve(), dlText: '' };
+  var tzPlayingEntry = null;
+  var tzPlayer = new Audio();
+  tzPlayer.addEventListener('ended', function () { tzPlayingEntry = null; renderCards(false); });
+
+  function tzRenderBtn() {
+    thazinDel.hidden = tz.state !== 'on';
+    thazinBtn.classList.toggle('active', tz.state === 'on');
+    if (tz.state === 'checking') { thazinBtn.textContent = 'Thazin အသံ စစ်နေတယ်…'; thazinBtn.disabled = true; }
+    else if (tz.state === 'absent') { thazinBtn.textContent = 'Thazin အသံ ဒေါင်းမယ် · ~190 MB'; thazinBtn.disabled = false; }
+    else if (tz.state === 'downloading') { thazinBtn.textContent = tz.dlText || 'Thazin ဒေါင်းနေတယ်…'; thazinBtn.disabled = true; }
+    else if (tz.state === 'loading') { thazinBtn.textContent = 'Thazin အသံ ပြင်နေတယ်…'; thazinBtn.disabled = true; }
+    else if (tz.state === 'on') { thazinBtn.textContent = 'Thazin အသံ · အဆင်သင့် ✓'; thazinBtn.disabled = true; }
+    else { thazinBtn.textContent = 'Thazin မရပါ — ပြန်ကြိုးစားရန် နှိပ်ပါ'; thazinBtn.disabled = false; }
+  }
+  function tzSetState(s) { tz.state = s; tzRenderBtn(); }
+
+  async function tzInit() {
+    try {
+      tz.tts = await import('./js/nara/tts.js');
+      tz.front = await import('./js/nara/frontend.js');
+    } catch (err) {
+      console.warn('thazin module load failed', err);
+      thazinBtn.hidden = true;
+      thazinDel.hidden = true;
+      return;
+    }
+    try {
+      if (!(await tz.tts.isVoiceCached('thazin'))) { tzSetState('absent'); return; }
+      tzSetState('loading');
+      tz.meta = await tz.tts.fetchMeta('thazin');
+      await tz.tts.loadVoice('thazin');
+      tzSetState('on');
+      entries.forEach(tzPregen);
+    } catch (err) {
+      console.warn('thazin init', err);
+      tzSetState('absent');
+    }
+  }
+
+  async function tzDownload() {
+    if (!tz.tts || tz.state === 'downloading' || tz.state === 'loading') return;
+    tzSetState('downloading');
+    try {
+      tz.meta = await tz.tts.fetchMeta('thazin');
+      var all = 0;
+      tz.tts.VOICE_FILES.forEach(function (f) { all += f.bytes; });
+      var got = {};
+      await tz.tts.loadVoice('thazin', function (file, r) {
+        got[file] = r;
+        var done = 0;
+        Object.keys(got).forEach(function (k) { done += got[k]; });
+        var pct = Math.min(100, Math.round((done / all) * 100));
+        tz.dlText = 'Thazin ဒေါင်းနေတယ် · ' + pct + '% (' + (done / 1e6).toFixed(0) + '/' + Math.round(all / 1e6) + ' MB)';
+        tzRenderBtn();
+      });
+      tzSetState('on');
+      entries.forEach(tzPregen);
+    } catch (err) {
+      console.warn('thazin download', err);
+      tzSetState('error');
+    }
+  }
+
+  function tzPregen(e) {
+    if (!e || e.code !== 'my' || tz.state !== 'on' || !tz.front || !tz.meta) return;
+    if (e.audioState === 'ready' || e.audioState === 'busy' || e.audioState === 'queued') return;
+    e.audioState = 'queued';
+    tz.chain = tz.chain.then(async function () {
+      if (e.audioState !== 'queued') return; // invalidated while waiting
+      e.audioState = 'busy';
+      try {
+        var built = await tz.front.textToPieces(e.orig, tz.meta.vocab);
+        var samples = await tz.tts.synthesize('thazin', built.pieces, null, 1);
+        if (e.audioState !== 'busy') return; // edited/cleared meanwhile — discard
+        e.audioUrl = URL.createObjectURL(tz.tts.encodeWav(samples, 24000));
+        e.audioState = 'ready';
+      } catch (err) {
+        console.warn('thazin gen', err);
+        if (e.audioState === 'busy') e.audioState = 'error';
+      }
+    });
+  }
+
+  function tzInvalidate(e) {
+    if (e.audioUrl) { try { URL.revokeObjectURL(e.audioUrl); } catch (x) {} e.audioUrl = null; }
+    if (tzPlayingEntry === e) tzStopAudio();
+    e.audioState = 'none';
+  }
+
+  function tzPlayEntry(e) {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    speakingEntry = null;
+    speakingCode = null;
+    tzPlayingEntry = e;
+    tzPlayer.src = e.audioUrl;
+    tzPlayer.play().catch(function () { tzPlayingEntry = null; renderCards(false); });
+    renderCards(false);
+  }
+
+  function tzStopAudio() {
+    if (tzPlayingEntry) {
+      try { tzPlayer.pause(); } catch (x) {}
+      tzPlayingEntry = null;
+    }
+  }
+
+  thazinBtn.addEventListener('click', function () {
+    if (tz.state === 'absent' || tz.state === 'error') tzDownload();
+  });
+  thazinDel.addEventListener('click', async function () {
+    try { await tz.tts.deleteVoice('thazin'); } catch (err) { console.warn(err); }
+    tzStopAudio();
+    entries.forEach(tzInvalidate);
+    tzSetState('absent');
+    renderCards(false);
+  });
+  tzInit();
 
   syncTransUi();
   renderCards(false);

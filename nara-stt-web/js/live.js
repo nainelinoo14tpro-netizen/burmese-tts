@@ -41,6 +41,8 @@
   var netErrCount = 0;
   var startTs = 0;
   var timerId = null;
+  var lang = 'my-MM';
+  var langLabel = 'မြန်မာ';
 
   function fmtClock(ms) {
     var s = Math.floor(ms / 1000);
@@ -76,7 +78,7 @@
 
   function buildRecognizer() {
     var r = new SR();
-    r.lang = 'my-MM';
+    r.lang = lang;
     r.continuous = true;
     r.interimResults = true;
     r.maxAlternatives = 1;
@@ -99,7 +101,7 @@
       var code = ev.error || '';
       if (code === 'language-not-supported') {
         wantOn = false;
-        showLiveError('မြန်မာ (my-MM) ကို ဒီ online service က မထောက်ပံ့ပါ — Live ပုံစံ ဒီ browser မှာ မရပါ။ Offline ပုံစံကို သုံးပါ။');
+        showLiveError(langLabel + ' (' + lang + ') ကို ဒီ online service က မထောက်ပံ့ပါ — Live ပုံစံ ဒီ browser မှာ မရပါ။ Offline ပုံစံကို သုံးပါ။');
       } else if (code === 'not-allowed' || code === 'service-not-allowed') {
         wantOn = false;
         showLiveError('Mic ခွင့်ပြုချက် မရပါ — browser ရဲ့ site setting မှာ Microphone ကို Allow လုပ်ပေးပါ');
@@ -158,6 +160,35 @@
     liveMicBtn.disabled = true;
     liveHint.textContent = 'ဒီ browser မှာ Live မရပါ — Chrome browser နဲ့ ဖွင့်ပါ';
   }
+
+  // ---------------------------------------------------------------------
+  // Language choice (my-MM / en-US). One recognizer hears one language;
+  // switching mid-session restarts the recognizer with the new language.
+  // ---------------------------------------------------------------------
+  var langMyBtn = $('langMy');
+  var langEnBtn = $('langEn');
+  function setLang(code, label) {
+    if (lang === code) return;
+    lang = code;
+    langLabel = label;
+    langMyBtn.classList.toggle('active', code === 'my-MM');
+    langEnBtn.classList.toggle('active', code === 'en-US');
+    if (rec) {
+      var wasOn = wantOn;
+      wantOn = false; // stop the old recognizer without touching the UI/timer
+      try { rec.stop(); } catch (e) { /* ignore */ }
+      rec = null;
+      running = false;
+      if (wasOn) {
+        wantOn = true;
+        netErrCount = 0;
+        rec = buildRecognizer();
+        try { rec.start(); running = true; } catch (e) { /* already running */ }
+      }
+    }
+  }
+  langMyBtn.addEventListener('click', function () { setLang('my-MM', 'မြန်မာ'); });
+  langEnBtn.addEventListener('click', function () { setLang('en-US', 'English'); });
 
   // ---------------------------------------------------------------------
   // Mode switching. Offline (SAR) elements are owned by app.js; here we

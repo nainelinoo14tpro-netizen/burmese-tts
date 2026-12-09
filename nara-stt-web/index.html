@@ -309,6 +309,10 @@
 
   <section class="panel" id="livePanel" hidden>
     <h2>Live ပြောပါ (Online)</h2>
+    <div class="mode-switch" style="margin-top:12px" aria-label="ဘာသာစကား ရွေးရန်">
+      <button id="langMy" class="active" type="button">မြန်မာ</button>
+      <button id="langEn" type="button">English</button>
+    </div>
     <div class="rec-wrap">
       <button class="mic" id="liveMicBtn" aria-label="Live စပြောရန် နှိပ်ပါ">
         <svg id="liveMicIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18.5v3"/></svg>
@@ -318,7 +322,7 @@
     </div>
     <div id="liveBox" aria-live="polite"></div>
     <p class="err" id="liveErr" hidden></p>
-    <p class="note">Internet လိုပါတယ် · Chrome ရဲ့ speech service ကို သုံးတယ် (မြန်မာ my-MM) · အသံကို Google service ဆီ ပို့ပြီး ပြောင်းတာပါ — Offline ပုံစံလို ဖုန်းထဲမှာပဲ လုပ်တာ မဟုတ်ပါ</p>
+    <p class="note">Internet လိုပါတယ် · Chrome ရဲ့ speech service ကို သုံးတယ် · ဘာသာစကား တစ်ခုချင်း ရွေးရတယ် (မြန်မာ နဲ့ English ရောပြောရင် အဓိက ပြောမယ့် ဘာသာကို ရွေးပါ) · အသံကို Google service ဆီ ပို့ပြီး ပြောင်းတာပါ — Offline ပုံစံလို ဖုန်းထဲမှာပဲ လုပ်တာ မဟုတ်ပါ</p>
   </section>
 
   <section class="panel" id="stagePanel" hidden>

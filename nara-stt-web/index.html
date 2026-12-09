@@ -66,14 +66,14 @@
   /* ---------- Masthead ---------- */
   .masthead { display: flex; align-items: center; gap: 12px; padding: 2px 2px 0; flex: none; }
   .brand-mark { flex: none; line-height: 0; }
-  .brand-mark svg { width: 36px; height: 36px; display: block; }
+  .brand-mark svg { width: 28px; height: 28px; display: block; }
   .masthead h1 {
     margin: 0;
-    font-size: 1.375rem;
+    font-size: 1.125rem;
     line-height: 1.25;
     letter-spacing: -0.01em;
   }
-  .tagline { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-sm); }
+  .tagline { margin: 1px 0 0; color: var(--muted); font-size: 0.6875rem; }
 
   /* ---------- Panels ---------- */
   .panel {
@@ -129,10 +129,10 @@
   #pairsView::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 99px; }
 
   /* ---------- Recorder (compact: the control panel is ~half its old height) ---------- */
-  #livePanel { flex: none; padding: 10px 12px; }
-  .rec-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 8px; }
+  #livePanel { flex: none; padding: 8px 10px; }
+  .rec-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; }
   .mic {
-    width: 60px; height: 60px;
+    width: 46px; height: 46px;
     border-radius: 50%;
     border: 1px solid var(--gold-deep);
     background: linear-gradient(180deg, var(--gold-bright), var(--gold));
@@ -142,7 +142,7 @@
     box-shadow: 0 10px 30px rgba(217, 168, 63, 0.25);
     transition: transform 160ms var(--ease), background-color 180ms var(--ease), box-shadow 180ms var(--ease), opacity 180ms var(--ease);
   }
-  .mic svg { width: 26px; height: 26px; }
+  .mic svg { width: 20px; height: 20px; }
   .mic:active { transform: scale(0.96); }
   .mic:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
   .mic.recording {
@@ -170,7 +170,7 @@
   .mode-switch button {
     flex: 1; appearance: none; border: none; background: transparent;
     color: var(--muted); font: inherit; font-size: var(--fs-body); font-weight: 700;
-    min-height: 34px; border-radius: 999px; cursor: pointer;
+    min-height: 30px; border-radius: 999px; cursor: pointer;
     transition: background-color 180ms var(--ease), color 180ms var(--ease);
   }
   .mode-switch button.active {
@@ -179,18 +179,42 @@
   }
   .trans-toggle {
     appearance: none; border: 1px solid var(--border); background: var(--surface);
-    color: var(--muted); font: inherit; font-size: 12px; font-weight: 700;
-    min-height: 30px; padding: 3px 12px; border-radius: 999px; cursor: pointer;
+    color: var(--muted); font: inherit; font-size: 11px; font-weight: 700;
+    min-height: 28px; padding: 2px 12px; border-radius: 999px; cursor: pointer;
   }
   .trans-toggle.active { border-color: var(--gold); color: var(--gold-bright); }
-  .ctl-row { display: flex; justify-content: center; margin-top: 8px; }
+  .ctl-row { display: flex; justify-content: center; margin-top: 6px; }
   #liveBox {
-    height: 48px; overflow: hidden;
+    height: 40px; overflow: hidden;
     background: var(--surface-2); border: 1px dashed var(--border);
-    border-radius: var(--r-md); padding: 8px 10px; color: var(--gold-bright);
-    font-size: 0.9375rem; line-height: 1.45;
+    border-radius: var(--r-md); padding: 6px 10px; color: var(--gold-bright);
+    font-size: 0.875rem; line-height: 1.45;
   }
-  #liveBox:empty::before { content: "ပြောနေတုန်း စာသား ဒီမှာ တန်းပေါ်လာမယ်…"; color: var(--muted); }
+
+  /* ---------- Translation language popup ---------- */
+  .popup-overlay {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.62);
+    display: flex; align-items: flex-end; justify-content: center;
+    z-index: 50;
+  }
+  .popup-overlay[hidden] { display: none; }
+  .popup-sheet {
+    width: 100%; max-width: 640px; background: var(--surface);
+    border: 1px solid var(--border); border-bottom: none;
+    border-radius: 20px 20px 0 0;
+    padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .popup-sheet h3 { margin: 0; font-size: var(--fs-h); }
+  .lang-check {
+    display: flex; align-items: center; gap: 10px; margin-top: 10px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--r-md); padding: 12px;
+    font-size: 1rem; font-weight: 700; cursor: pointer;
+  }
+  .lang-check input { width: 20px; height: 20px; accent-color: var(--gold); flex: none; }
+  .lang-check .pair-tag { transform: none; }
+  .popup-sheet .btn { width: 100%; margin-top: 14px; }
+
 
   /* ---------- Result cards (one box per sentence, one colour per language) ---------- */
   .pair-card {
@@ -205,12 +229,12 @@
   .pair-card.o-th { border-left-color: var(--c-th); }
   .pair-line {
     display: flex; gap: 8px; align-items: baseline;
-    margin-top: 8px; font-size: 1.125rem; line-height: 1.55;
+    margin-top: 8px; font-size: 1.3125rem; line-height: 1.5;
     overflow-wrap: anywhere;
   }
   .pair-line:first-child { margin-top: 0; }
   .pair-tag {
-    flex: none; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.05em;
+    flex: none; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em;
     padding: 2px 7px; border-radius: 999px; border: 1px solid currentColor;
     transform: translateY(-2px);
   }
@@ -237,7 +261,6 @@
     </div>
     <div>
       <h1>အသံ → စာ</h1>
-      <p class="tagline">ပြောလိုက်ရုံနဲ့ စာသား တန်းထွက်တယ် — မြန်မာ · English · ไทย, ဘာသာပြန် တစ်ခါတည်း။</p>
     </div>
   </header>
 
@@ -250,7 +273,7 @@
       </div>
     </div>
     <div id="pairsView">
-      <p id="pairsEmpty">စာကြောင်း တစ်ကြောင်း ပြောပြီးတာနဲ့ ဒီမှာ ဘောင်နဲ့ ပေါ်လာမယ် — <span class="c-my">မြန်မာ ရွှေရောင်</span> · <span class="c-en">English အပြာ</span> · <span class="c-th">ไทย ပန်းရောင်</span></p>
+      <p id="pairsEmpty">ရလဒ် ဒီမှာ ပေါ်လာမယ်</p>
     </div>
   </section>
 
@@ -265,7 +288,7 @@
     </div>
     <p class="err" id="liveErr" hidden></p>
     <div class="ctl-row">
-      <button id="transToggle" class="trans-toggle active" type="button">ဘာသာပြန် · ဖွင့်</button>
+      <button id="transToggle" class="trans-toggle active" type="button">ဘာသာပြန်</button>
     </div>
     <div class="mode-switch" style="margin-top:8px" aria-label="ဘာသာစကား ရွေးရန်">
       <button id="langMy" class="active" type="button">မြန်မာ</button>
@@ -274,11 +297,17 @@
     </div>
   </section>
 
-  <footer>
-    <p>Internet လိုပါတယ် · Chrome speech service (online) · ဘာသာပြန်: free online services</p>
-  </footer>
+  <div id="transPopup" class="popup-overlay" hidden>
+    <div class="popup-sheet" role="dialog" aria-label="ဘာသာပြန် ဘာသာစကား ရွေးရန်">
+      <h3>ပြမယ့် ဘာသာစကားတွေ</h3>
+      <label class="lang-check c-my"><input type="checkbox" id="chkMy" checked><span class="pair-tag">mm</span>မြန်မာ</label>
+      <label class="lang-check c-en"><input type="checkbox" id="chkEn" checked><span class="pair-tag">eng</span>English</label>
+      <label class="lang-check c-th"><input type="checkbox" id="chkTh" checked><span class="pair-tag">th</span>ไทย</label>
+      <button class="btn gold" id="transDone" type="button">ပြီးပြီ</button>
+    </div>
+  </div>
 
 </div>
-<script src="./js/live.js?v=8"></script>
+<script src="./js/live.js?v=9"></script>
 </body>
 </html>

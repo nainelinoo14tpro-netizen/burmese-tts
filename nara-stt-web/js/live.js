@@ -50,8 +50,16 @@
   var startTs = 0;
   var timerId = null;
   var lang = 'my-MM';
-  var transOn = true;
-  var entries = []; // { orig, code, showTrans, trans: {code: string|null} }
+  // Which languages the result cards show — chosen by the user in the
+  // ဘာသာပြန် popup, remembered across visits.
+  var showLangs = { my: true, en: true, th: true };
+  try {
+    var savedLangs = JSON.parse(localStorage.getItem('stt_show_langs') || 'null');
+    if (savedLangs) ORDER.forEach(function (c) {
+      if (typeof savedLangs[c] === 'boolean') showLangs[c] = savedLangs[c];
+    });
+  } catch (e) { /* keep defaults */ }
+  var entries = []; // { orig, code, trans: {code: string|null} }
   var transChain = Promise.resolve();
   var lastResultTs = 0;
   var watchdogId = null;
@@ -104,15 +112,13 @@
     entries.forEach(function (e) {
       var card = document.createElement('div');
       card.className = 'pair-card o-' + e.code;
-      card.appendChild(lineEl(e.code, e.orig));
-      if (e.showTrans) {
-        ORDER.forEach(function (code) {
-          if (code === e.code) return;
-          var t = e.trans[code];
-          if (t === null) card.appendChild(lineEl(code, '…'));
-          else if (t) card.appendChild(lineEl(code, t));
-        });
-      }
+      if (showLangs[e.code]) card.appendChild(lineEl(e.code, e.orig));
+      ORDER.forEach(function (code) {
+        if (code === e.code || !showLangs[code]) return;
+        var t = e.trans[code];
+        if (t === null) card.appendChild(lineEl(code, '…'));
+        else if (t) card.appendChild(lineEl(code, t));
+      });
       pairsView.appendChild(card);
     });
     copyBtn.disabled = !entries.length;
@@ -123,14 +129,13 @@
   }
 
   function entryText(e) {
-    var lines = [TAG[e.code] + '-' + e.orig];
-    if (e.showTrans) {
-      ORDER.forEach(function (code) {
-        if (code === e.code) return;
-        var t = e.trans[code];
-        if (t) lines.push(TAG[code] + '-' + t);
-      });
-    }
+    var lines = [];
+    if (showLangs[e.code]) lines.push(TAG[e.code] + '-' + e.orig);
+    ORDER.forEach(function (code) {
+      if (code === e.code || !showLangs[code]) return;
+      var t = e.trans[code];
+      if (t) lines.push(TAG[code] + '-' + t);
+    });
     return lines.join('\n');
   }
 
@@ -167,12 +172,37 @@
   });
 
   // ---------------------------------------------------------------------
-  // Translation (gtx → MyMemory), sequential queue
+  // Translation (gtx → MyMemory), sequential queue. The ဘာသာပြန် button
+  // opens a popup where the user picks which languages the cards show;
+  // both translations are always fetched so switching is instant.
   // ---------------------------------------------------------------------
+  var transPopup = $('transPopup');
+  var chk = { my: $('chkMy'), en: $('chkEn'), th: $('chkTh') };
+  function syncTransUi() {
+    ORDER.forEach(function (c) { chk[c].checked = showLangs[c]; });
+    var shown = ORDER.filter(function (c) { return showLangs[c]; });
+    transToggleBtn.textContent = 'ဘာသာပြန် · ' + shown.map(function (c) { return TAG[c]; }).join('+');
+    transToggleBtn.classList.toggle('active', shown.some(function (c) { return c !== curCode(); }));
+  }
+  function saveShowLangs() {
+    try { localStorage.setItem('stt_show_langs', JSON.stringify(showLangs)); } catch (e) { /* ignore */ }
+  }
   transToggleBtn.addEventListener('click', function () {
-    transOn = !transOn;
-    transToggleBtn.classList.toggle('active', transOn);
-    transToggleBtn.textContent = transOn ? 'ဘာသာပြန် · ဖွင့်' : 'ဘာသာပြန် · ပိတ်';
+    syncTransUi();
+    transPopup.hidden = false;
+  });
+  $('transDone').addEventListener('click', function () { transPopup.hidden = true; });
+  transPopup.addEventListener('click', function (ev) {
+    if (ev.target === transPopup) transPopup.hidden = true;
+  });
+  ORDER.forEach(function (c) {
+    chk[c].addEventListener('change', function () {
+      showLangs[c] = chk[c].checked;
+      if (!ORDER.some(function (k) { return showLangs[k]; })) showLangs[c] = true; // never zero
+      saveShowLangs();
+      syncTransUi();
+      renderCards(false);
+    });
   });
 
   function translateText(text, from, to) {
@@ -199,11 +229,10 @@
 
   function addEntry(text) {
     var from = curCode();
-    var e = { orig: text, code: from, showTrans: transOn, trans: {} };
+    var e = { orig: text, code: from, trans: {} };
     ORDER.forEach(function (code) { if (code !== from) e.trans[code] = null; });
     entries.push(e);
     renderCards(true);
-    if (!transOn) return;
     ORDER.forEach(function (to) {
       if (to === from) return;
       transChain = transChain.then(function () {
@@ -353,6 +382,7 @@
   function setLang(code) {
     if (lang === code) return;
     lang = code;
+    syncTransUi();
     Object.keys(langBtns).forEach(function (k) {
       langBtns[k].classList.toggle('active', k === code);
     });
@@ -369,5 +399,6 @@
     langBtns[k].addEventListener('click', function () { setLang(k); });
   });
 
+  syncTransUi();
   renderCards(false);
 })();

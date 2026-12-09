@@ -252,6 +252,14 @@
     border: 1px solid var(--border); background: var(--surface-2);
     color: var(--muted); display: grid; place-items: center; cursor: pointer;
   }
+  .line-play:disabled { cursor: default; }
+  /* Speaker button while its Thazin audio is still generating:
+     dimmed, not pressable, gently pulsing until the audio lands. */
+  .line-play.gen-wait { opacity: .35; animation: genPulse 1.1s ease-in-out infinite; }
+  @keyframes genPulse { 0%, 100% { opacity: .2; } 50% { opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) {
+    .line-play.gen-wait { animation: none; }
+  }
   .tool-btn svg { width: 15px; height: 15px; }
   .card-tools + .pair-line { padding-right: 40px; }
   .line-play {
@@ -397,6 +405,6 @@
   </div>
 
 </div>
-<script src="./js/live.js?v=20"></script>
+<script src="./js/live.js?v=21"></script>
 </body>
 </html>

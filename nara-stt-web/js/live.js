@@ -119,6 +119,17 @@
       b.className = 'line-play' + ((speakingEntry === entry && speakingCode === code) || (tzPlayingEntry === entry && code === 'my') ? ' playing' : '');
       b.setAttribute('aria-label', 'အသံနဲ့ နားထောင်');
       b.innerHTML = SPEAKER_SVG;
+      // While this Burmese line's Thazin audio is still (re)generating
+      // the button waits — disabled and gently pulsing — instead of
+      // falling back to the phone voice (user's refinement,
+      // 2026-12-10). It becomes pressable the moment the audio is
+      // ready; on a generation error it re-enables (phone voice).
+      if (code === 'my' && entry.code === 'my' && tz.state === 'on' &&
+          (entry.audioState === 'queued' || entry.audioState === 'busy')) {
+        b.disabled = true;
+        b.classList.add('gen-wait');
+        b.setAttribute('aria-label', 'Thazin အသံ ထုတ်နေတယ်…');
+      }
       b.addEventListener('click', function () { speakLine(entry, code, text); });
       line.appendChild(b);
     }
@@ -308,8 +319,9 @@
 
   function speakLine(e, code, text) {
     // Burmese originals: once the Thazin pack is downloaded, play its
-    // pre-generated audio; while a line is still generating, fall
-    // through to the phone voice below so Play never waits.
+    // pre-generated audio. While a line is still generating its
+    // speaker button is disabled (see lineEl), so the phone-voice
+    // fall-through below is only a safety net and the error path.
     if (code === 'my' && e.code === 'my' && tz.state === 'on') {
       if (tzPlayingEntry === e) { tzStopAudio(); renderCards(false); return; }
       if (e.audioState === 'ready' && e.audioUrl) { tzPlayEntry(e); return; }
@@ -618,6 +630,7 @@
     if (!e || e.code !== 'my' || tz.state !== 'on' || !tz.front || !tz.meta) return;
     if (e.audioState === 'ready' || e.audioState === 'busy' || e.audioState === 'queued') return;
     e.audioState = 'queued';
+    renderCards(false); // speaker button shows its waiting state
     tz.chain = tz.chain.then(async function () {
       if (e.audioState !== 'queued') return; // invalidated while waiting
       e.audioState = 'busy';
@@ -627,9 +640,10 @@
         if (e.audioState !== 'busy') return; // edited/cleared meanwhile — discard
         e.audioUrl = URL.createObjectURL(tz.tts.encodeWav(samples, 24000));
         e.audioState = 'ready';
+        renderCards(false); // speaker button becomes pressable
       } catch (err) {
         console.warn('thazin gen', err);
-        if (e.audioState === 'busy') e.audioState = 'error';
+        if (e.audioState === 'busy') { e.audioState = 'error'; renderCards(false); }
       }
     });
   }

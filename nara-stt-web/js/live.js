@@ -550,18 +550,31 @@
     else if (tz.state === 'downloading') { thazinBtn.textContent = tz.dlText || 'Thazin ဒေါင်းနေတယ်…'; thazinBtn.disabled = true; }
     else if (tz.state === 'loading') { thazinBtn.textContent = 'Thazin အသံ ပြင်နေတယ်…'; thazinBtn.disabled = true; }
     else if (tz.state === 'on') { thazinBtn.textContent = 'Thazin အသံ · အဆင်သင့် ✓'; thazinBtn.disabled = true; }
-    else { thazinBtn.textContent = 'Thazin မရပါ — ပြန်ကြိုးစားရန် နှိပ်ပါ'; thazinBtn.disabled = false; }
+    else { thazinBtn.textContent = 'Thazin မရပါ — ပြန်ကြိုးစားရန် နှိပ်ပါ'; thazinBtn.disabled = false; thazinBtn.title = tz.errMsg || ''; }
   }
   function tzSetState(s) { tz.state = s; tzRenderBtn(); }
 
   async function tzInit() {
+    // Load the two engine modules separately and NEVER hide the
+    // controls on failure (v17 hid them, which left the user staring
+    // at an empty section with no clue): surface the real error on
+    // the page and let a tap retry.
     try {
-      tz.tts = await import('./js/nara/tts.js');
-      tz.front = await import('./js/nara/frontend.js');
+      if (!tz.tts) tz.tts = await import('./js/nara/tts.js');
     } catch (err) {
-      console.warn('thazin module load failed', err);
-      thazinBtn.hidden = true;
-      thazinDel.hidden = true;
+      console.warn('thazin tts.js load failed', err);
+      tz.errMsg = 'tts.js: ' + (err && err.message ? err.message : err);
+      tzSetState('error');
+      showLiveError('Thazin engine load မရပါ — ' + tz.errMsg);
+      return;
+    }
+    try {
+      if (!tz.front) tz.front = await import('./js/nara/frontend.js');
+    } catch (err) {
+      console.warn('thazin frontend.js load failed', err);
+      tz.errMsg = 'frontend.js: ' + (err && err.message ? err.message : err);
+      tzSetState('error');
+      showLiveError('Thazin engine load မရပါ — ' + tz.errMsg);
       return;
     }
     try {
@@ -645,7 +658,8 @@
   }
 
   thazinBtn.addEventListener('click', function () {
-    if (tz.state === 'absent' || tz.state === 'error') tzDownload();
+    if (tz.state === 'absent') tzDownload();
+    else if (tz.state === 'error') { if (!tz.tts || !tz.front) tzInit(); else tzDownload(); }
   });
   // Delete is deliberately two-step (the controls live inside the
   // translation popup, and the pack is ~190 MB to re-download): the

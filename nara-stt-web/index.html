@@ -236,6 +236,13 @@
     border-radius: var(--r-md); padding: 6px 10px; color: var(--gold-bright);
     font-size: 0.875rem; line-height: 1.45;
   }
+  /* The user asked for the strip to be labelled: while no interim
+     speech is showing, the box itself reads "Live text". */
+  #liveBox:empty::before {
+    content: attr(data-ph);
+    color: var(--muted);
+    font-style: italic;
+  }
 
   /* ---------- Card tools (listen / edit) ---------- */
   .pair-card { position: relative; }
@@ -350,7 +357,7 @@
   </section>
 
   <section class="panel" id="livePanel">
-    <div id="liveBox" aria-live="polite"></div>
+    <div id="liveBox" aria-live="polite" data-ph="Live text"></div>
     <div class="rec-wrap">
       <button class="mic" id="liveMicBtn" aria-label="Live စပြောရန် နှိပ်ပါ">
         <span class="ring r1"></span>
@@ -390,6 +397,6 @@
   </div>
 
 </div>
-<script src="./js/live.js?v=18"></script>
+<script src="./js/live.js?v=19"></script>
 </body>
 </html>

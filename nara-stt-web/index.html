@@ -182,6 +182,28 @@
     font-size: var(--fs-body);
   }
 
+  /* ---------- Mode switch + Live ---------- */
+  .mode-switch {
+    display: flex; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px; gap: 4px;
+  }
+  .mode-switch button {
+    flex: 1; appearance: none; border: none; background: transparent;
+    color: var(--muted); font: inherit; font-size: var(--fs-body); font-weight: 700;
+    min-height: 40px; border-radius: 999px; cursor: pointer;
+    transition: background-color 180ms var(--ease), color 180ms var(--ease);
+  }
+  .mode-switch button.active {
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+    color: var(--gold-ink);
+  }
+  #liveBox {
+    min-height: 3.4em; margin-top: 12px;
+    background: var(--surface-2); border: 1px dashed var(--border);
+    border-radius: var(--r-md); padding: 10px 12px; color: var(--gold-bright);
+  }
+  #liveBox:empty::before { content: "ပြောနေတုန်း စာသား ဒီမှာ တန်းပေါ်လာမယ်…"; color: var(--muted); }
+
   /* ---------- Stages ---------- */
   .stages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .stages li {
@@ -240,9 +262,14 @@
     </div>
     <div>
       <h1>အသံ → စာ</h1>
-      <p class="tagline">မြန်မာလို ပြောလိုက်ပါ၊ စာသား ထွက်လာပါမယ်။ ပြောင်းတာကို ဖုန်းထဲမှာပဲ လုပ်တယ်။</p>
+      <p class="tagline">မြန်မာလို ပြောလိုက်ပါ၊ စာသား ထွက်လာပါမယ်။ Offline ပုံစံနဲ့ Live ပုံစံ ၂ မျိုး ရတယ်။</p>
     </div>
   </header>
+
+  <div class="mode-switch" role="tablist" aria-label="ပုံစံ ရွေးရန်">
+    <button id="modeOffline" class="active" type="button">Offline · Nara SAR</button>
+    <button id="modeLive" type="button">Live · Online</button>
+  </div>
 
   <section class="panel" id="modelCard">
     <div class="panel-head">
@@ -261,7 +288,7 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="inputPanel">
     <h2>အသံသွင်းပါ</h2>
     <div class="rec-wrap">
       <button class="mic" id="micBtn" disabled aria-label="အသံသွင်းရန် နှိပ်ပါ">
@@ -278,6 +305,20 @@
     </label>
     <p class="note" id="fileName">wav, mp3, m4a ဖိုင်များ ရတယ်</p>
     <p class="err" id="errBox" hidden></p>
+  </section>
+
+  <section class="panel" id="livePanel" hidden>
+    <h2>Live ပြောပါ (Online)</h2>
+    <div class="rec-wrap">
+      <button class="mic" id="liveMicBtn" aria-label="Live စပြောရန် နှိပ်ပါ">
+        <svg id="liveMicIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18.5v3"/></svg>
+        <svg id="liveStopIcon" viewBox="0 0 24 24" hidden><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg>
+      </button>
+      <p class="rec-meta"><span class="nums" id="liveTime">0:00</span><span id="liveHint">ခလုတ်ကို နှိပ်ပြီး စကားပြောပါ — စာသား တန်းပေါ်လာမယ်</span></p>
+    </div>
+    <div id="liveBox" aria-live="polite"></div>
+    <p class="err" id="liveErr" hidden></p>
+    <p class="note">Internet လိုပါတယ် · Chrome ရဲ့ speech service ကို သုံးတယ် (မြန်မာ my-MM) · အသံကို Google service ဆီ ပို့ပြီး ပြောင်းတာပါ — Offline ပုံစံလို ဖုန်းထဲမှာပဲ လုပ်တာ မဟုတ်ပါ</p>
   </section>
 
   <section class="panel" id="stagePanel" hidden>
@@ -305,5 +346,6 @@
 
 </div>
 <script type="module" src="./js/app.js"></script>
+<script src="./js/live.js"></script>
 </body>
 </html>

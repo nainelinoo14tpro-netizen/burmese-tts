@@ -130,7 +130,7 @@
 
   /* ---------- Recorder (compact: the control panel is ~half its old height) ---------- */
   #livePanel { flex: none; padding: 8px 10px; background: transparent; border: none; }
-  .rec-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; }
+  .rec-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; margin-top: 14px; }
   .mic {
     width: 46px; height: 46px;
     border-radius: 50%;
@@ -158,7 +158,7 @@
   @keyframes ringPulse {
     0% { transform: scale(1); opacity: 0.55; }
     70% { opacity: 0; }
-    100% { transform: scale(1.85); opacity: 0; }
+    100% { transform: scale(1.55); opacity: 0; }
   }
   .mic.recording .ring {
     animation-duration: 1.5s;
@@ -352,6 +352,6 @@
   </div>
 
 </div>
-<script src="./js/live.js?v=11"></script>
+<script src="./js/live.js?v=12"></script>
 </body>
 </html>

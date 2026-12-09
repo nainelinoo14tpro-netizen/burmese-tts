@@ -63,6 +63,7 @@
   var transChain = Promise.resolve();
   var lastResultTs = 0;
   var watchdogId = null;
+  var pendingInterim = ''; // latest not-yet-final text (rescue on restart)
 
   function curCode() { return LANGS[lang].code; }
 
@@ -238,6 +239,7 @@
           interim += txt;
         }
       }
+      pendingInterim = interim;
       liveBox.textContent = interim;
       // Auto-scroll: the newest spoken words stay in view as the
       // interim text grows past the box height.
@@ -285,7 +287,22 @@
     return r;
   }
 
+  // Chrome's Android speech service ends sessions on its own (pauses,
+  // its own limits). Any interim text that never got a final result
+  // would simply vanish at that point — the user caught exactly that
+  // on 2026-12-09: the first written text disappeared instead of
+  // joining the results. Rescue it as a card before every restart.
+  function rescueInterim() {
+    var t = pendingInterim.trim();
+    pendingInterim = '';
+    if (!t) return;
+    var last = entries[entries.length - 1];
+    if (last && last.orig === t) return; // already saved as a final
+    try { addEntry(t); } catch (e) { /* never block a restart */ }
+  }
+
   function restartRecognizer() {
+    rescueInterim();
     var old = rec;
     rec = null;
     running = false;
@@ -312,6 +329,7 @@
   }
 
   function stopLive() {
+    rescueInterim();
     wantOn = false;
     liveBox.textContent = '';
     if (rec && running) { try { rec.stop(); } catch (e) { /* ignore */ } }

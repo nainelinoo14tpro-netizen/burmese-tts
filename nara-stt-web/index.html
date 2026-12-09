@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c0e">
-<title>အသံ → စာ · Live Speech-to-Text (မြန်မာ / English / ไทย)</title>
+<title>Translate STT · အသံ → စာ (မြန်မာ / English / ไทย) — NLO · NELO</title>
 <meta name="description" content="ပြောလိုက်ရုံနဲ့ စာသား တန်းထွက်တယ် — မြန်မာ, English, ไทย Live speech-to-text + ဘာသာပြန် တစ်ခါတည်း">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -330,6 +330,55 @@
   .c-en { color: var(--c-en); }
   .c-th { color: var(--c-th); }
   #pairsEmpty { color: var(--muted); margin: 12px 0 0; }
+  /* Owners' names in the spare spaces (user's order): the empty
+     results area carries the brand watermark, the masthead a small
+     credit line, the popup sheet a footer credit. */
+  .empty-wm { text-align: center; padding: 26px 0 10px; }
+  .empty-wm .wm-mark { opacity: .8; }
+  .wm-names {
+    margin: 12px 0 0; color: var(--gold); font-weight: 700;
+    font-size: 0.82rem; letter-spacing: 0.42em; text-indent: 0.42em;
+  }
+  .wm-hint { color: var(--muted); margin: 8px 0 0; }
+  .brand-sub {
+    margin: 1px 0 0; color: var(--muted); font-size: 0.66rem; font-weight: 700;
+    letter-spacing: 0.24em;
+  }
+  .sheet-credit {
+    margin: 14px 0 0; text-align: center; color: var(--gold);
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.42em; text-indent: 0.42em;
+    opacity: .75;
+  }
+  /* Boot splash: the brand loading animation, shown until the app
+     is up (live.js fades it out; a hard fallback removes it). */
+  #bootOverlay {
+    position: fixed; inset: 0; z-index: 80; background: #0d0b08;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 13px; transition: opacity .45s ease;
+  }
+  #bootOverlay.hide { opacity: 0; pointer-events: none; }
+  .boot-bars { display: flex; align-items: center; gap: 7px; height: 76px; }
+  .boot-bars span {
+    display: inline-block; width: 11px; border-radius: 6px;
+    background: linear-gradient(180deg, #f7d578, #cb982e);
+    transform-origin: center; animation: bootEq 1.05s ease-in-out infinite;
+  }
+  .boot-bars span:nth-child(1) { height: 30px; }
+  .boot-bars span:nth-child(2) { height: 48px; animation-delay: .13s; }
+  .boot-bars span:nth-child(3) { height: 64px; animation-delay: .26s; }
+  .boot-bars span:nth-child(4) { height: 44px; animation-delay: .39s; }
+  .boot-bars span:nth-child(5) { height: 32px; animation-delay: .52s; }
+  @keyframes bootEq { 0%, 100% { transform: scaleY(.32); } 50% { transform: scaleY(1); } }
+  .boot-name { color: var(--cream, #f3ead8); font-size: 1.35rem; font-weight: 700; letter-spacing: .02em; }
+  .boot-sub { color: var(--gold); font-size: 0.95rem; margin-top: -6px; }
+  .boot-credit {
+    position: absolute; bottom: 30px; left: 0; right: 0; text-align: center;
+    color: var(--gold); font-size: 0.78rem; font-weight: 700;
+    letter-spacing: 0.42em; text-indent: 0.42em; opacity: .8;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .boot-bars span { animation: none; }
+  }
 
   footer { flex: none; padding: 0 2px; }
   footer p { color: var(--muted); font-size: var(--fs-sm); margin: 0; text-align: center; }
@@ -341,6 +390,12 @@
 </style>
 </head>
 <body>
+<div id="bootOverlay" aria-hidden="true">
+  <div class="boot-bars"><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="boot-name">Translate STT</div>
+  <div class="boot-sub">အသံ → စာ</div>
+  <div class="boot-credit">NLO · NELO</div>
+</div>
 <div class="app">
 
   <header class="masthead">
@@ -349,6 +404,7 @@
     </div>
     <div>
       <h1>အသံ → စာ</h1>
+      <p class="brand-sub">TRANSLATE STT · NLO · NELO</p>
     </div>
   </header>
 
@@ -360,7 +416,11 @@
       </div>
     </div>
     <div id="pairsView">
-      <p id="pairsEmpty">ရလဒ် ဒီမှာ ပေါ်လာမယ်</p>
+      <div id="pairsEmpty" class="empty-wm">
+        <svg class="wm-mark" width="118" height="84" viewBox="0 0 120 86" aria-hidden="true"><g fill="#d9a83f"><rect x="14" y="18" width="11" height="24" rx="5.5"/><rect x="36" y="8" width="11" height="44" rx="5.5"/><rect x="58" y="2" width="11" height="56" rx="5.5"/><rect x="80" y="10" width="11" height="40" rx="5.5"/><rect x="102" y="20" width="11" height="20" rx="5.5"/></g><rect x="16" y="66" width="88" height="7" rx="3.5" fill="#f3ead8"/><rect x="34" y="79" width="52" height="7" rx="3.5" fill="#968a70"/></svg>
+        <p class="wm-names">NLO · NELO</p>
+        <p class="wm-hint">ရလဒ် ဒီမှာ ပေါ်လာမယ်</p>
+      </div>
     </div>
   </section>
 
@@ -401,10 +461,11 @@
         <button id="thazinDel" class="trans-toggle" type="button" hidden>ဖျက်မယ်</button>
       </div>
       <button class="btn gold" id="transDone" type="button">ပြီးပြီ</button>
+      <p class="sheet-credit">NLO · NELO</p>
     </div>
   </div>
 
 </div>
-<script src="./js/live.js?v=21"></script>
+<script src="./js/live.js?v=22"></script>
 </body>
 </html>

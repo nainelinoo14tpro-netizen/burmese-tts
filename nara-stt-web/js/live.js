@@ -706,4 +706,20 @@
 
   syncTransUi();
   renderCards(false);
+
+  // Boot splash (the brand loading animation): fade it out once the
+  // app is up, with a hard fallback so it can never trap the user.
+  var bootEl = $('bootOverlay');
+  if (bootEl) {
+    var bootGone = false;
+    var hideBoot = function () {
+      if (bootGone) return;
+      bootGone = true;
+      bootEl.classList.add('hide');
+      setTimeout(function () { if (bootEl.parentNode) bootEl.remove(); }, 600);
+    };
+    if (document.readyState === 'complete') setTimeout(hideBoot, 750);
+    else window.addEventListener('load', function () { setTimeout(hideBoot, 750); });
+    setTimeout(hideBoot, 3500);
+  }
 })();

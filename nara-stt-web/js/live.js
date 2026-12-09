@@ -64,6 +64,7 @@
   var lastResultTs = 0;
   var watchdogId = null;
   var pendingInterim = ''; // latest not-yet-final text (rescue on restart)
+  var reconnecting = false;
 
   function curCode() { return LANGS[lang].code; }
 
@@ -222,6 +223,10 @@
     r.onresult = function (ev) {
       if (rec !== r) return; // stale instance from before a restart
       lastResultTs = Date.now();
+      if (reconnecting) {
+        reconnecting = false;
+        liveHint.textContent = 'နားထောင်နေတယ် — ရပ်ဖို့ ထပ်နှိပ်ပါ';
+      }
       var interim = '';
       for (var i = ev.resultIndex; i < ev.results.length; i++) {
         var res = ev.results[i];
@@ -276,8 +281,9 @@
         // start() again on an ended instance can silently never deliver
         // results again — the session looks alive (timer runs, mic icon
         // pulses) but no text ever arrives. That is the freeze the user
-        // hit on 2026-12-09 21:47.
-        setTimeout(function () { if (wantOn) restartRecognizer(); }, 250);
+        // hit on 2026-12-09 21:47. Restart almost immediately: every
+        // extra 100ms of delay is a hole in the captured audio.
+        setTimeout(function () { if (wantOn) restartRecognizer(); }, 50);
       } else {
         setLiveUi(false);
         stopTimer();
@@ -309,19 +315,23 @@
     if (old) { try { old.stop(); } catch (e) { /* ignore */ } }
     lastResultTs = Date.now();
     if (wantOn) {
+      // Show the reconnect honestly instead of looking frozen; the
+      // first result of the new session restores the listening hint.
+      reconnecting = true;
+      liveHint.textContent = 'ပြန်ချိတ်နေတယ်…';
       rec = buildRecognizer();
       try { rec.start(); running = true; } catch (e) { /* already running */ }
     }
   }
 
-  // If the speech service stalls (no interim or final for 12s while the
+  // If the speech service stalls (no interim or final for 10s while the
   // session should be live), force a fresh recognizer instead of
   // sitting frozen forever.
   function startWatchdog() {
     stopWatchdog();
     lastResultTs = Date.now();
     watchdogId = setInterval(function () {
-      if (wantOn && Date.now() - lastResultTs > 12000) restartRecognizer();
+      if (wantOn && Date.now() - lastResultTs > 10000) restartRecognizer();
     }, 3000);
   }
   function stopWatchdog() {

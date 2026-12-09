@@ -647,7 +647,27 @@
   thazinBtn.addEventListener('click', function () {
     if (tz.state === 'absent' || tz.state === 'error') tzDownload();
   });
+  // Delete is deliberately two-step (the controls live inside the
+  // translation popup, and the pack is ~190 MB to re-download): the
+  // first tap arms the button for 4 seconds, only a second tap inside
+  // that window actually deletes.
+  var tzDelArmed = false;
+  var tzDelTimer = null;
+  function tzDelDisarm() {
+    tzDelArmed = false;
+    if (tzDelTimer) { clearTimeout(tzDelTimer); tzDelTimer = null; }
+    thazinDel.textContent = 'ဖျက်မယ်';
+    thazinDel.classList.remove('armed');
+  }
   thazinDel.addEventListener('click', async function () {
+    if (!tzDelArmed) {
+      tzDelArmed = true;
+      thazinDel.textContent = 'တကယ် ဖျက်မှာလား? ထပ်နှိပ်ပါ';
+      thazinDel.classList.add('armed');
+      tzDelTimer = setTimeout(tzDelDisarm, 4000);
+      return;
+    }
+    tzDelDisarm();
     try { await tz.tts.deleteVoice('thazin'); } catch (err) { console.warn(err); }
     tzStopAudio();
     entries.forEach(tzInvalidate);

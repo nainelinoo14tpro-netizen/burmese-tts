@@ -226,6 +226,10 @@
   }
   .trans-toggle.active { border-color: var(--gold); color: var(--gold-bright); }
   .ctl-row { display: flex; justify-content: center; margin-top: 6px; }
+  .sheet-sep { border-top: 1px solid var(--line); margin: 14px 0 12px; }
+  .opt-thazin { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .opt-thazin .trans-toggle { flex: 1 1 auto; justify-content: center; }
+  #thazinDel.armed { border-color: #ff8fab; color: #ff8fab; }
   #liveBox {
     height: 40px; overflow-x: hidden; overflow-y: auto;
     background: var(--surface-2); border: 1px dashed var(--border);
@@ -361,10 +365,7 @@
     <div class="ctl-row">
       <button id="transToggle" class="trans-toggle active" type="button">ဘာသာပြန်</button>
     </div>
-    <div class="ctl-row">
-      <button id="thazinBtn" class="trans-toggle" type="button" disabled>Thazin အသံ စစ်နေတယ်…</button>
-      <button id="thazinDel" class="trans-toggle" type="button" hidden>ဖျက်မယ်</button>
-    </div>
+
     <div class="mode-switch" style="margin-top:8px" aria-label="ဘာသာစကား ရွေးရန်">
       <button id="langMy" class="active" type="button">မြန်မာ</button>
       <button id="langEn" type="button">English</button>
@@ -378,11 +379,17 @@
       <label class="lang-check c-my"><input type="checkbox" id="chkMy" checked><span class="pair-tag">mm</span>မြန်မာ</label>
       <label class="lang-check c-en"><input type="checkbox" id="chkEn" checked><span class="pair-tag">eng</span>English</label>
       <label class="lang-check c-th"><input type="checkbox" id="chkTh" checked><span class="pair-tag">th</span>ไทย</label>
+      <div class="sheet-sep"></div>
+      <h3>Thazin အသံ (မြန်မာ)</h3>
+      <div class="opt-thazin">
+        <button id="thazinBtn" class="trans-toggle" type="button" disabled>Thazin အသံ စစ်နေတယ်…</button>
+        <button id="thazinDel" class="trans-toggle" type="button" hidden>ဖျက်မယ်</button>
+      </div>
       <button class="btn gold" id="transDone" type="button">ပြီးပြီ</button>
     </div>
   </div>
 
 </div>
-<script src="./js/live.js?v=16"></script>
+<script src="./js/live.js?v=17"></script>
 </body>
 </html>

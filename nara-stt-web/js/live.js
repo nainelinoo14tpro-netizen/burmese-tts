@@ -65,6 +65,11 @@
   var watchdogId = null;
   var pendingInterim = ''; // latest not-yet-final text (rescue on restart)
   var reconnecting = false;
+  var editingEntry = null; // entry whose card is in edit mode
+  var editLock = false;    // while editing, renders pause so typing survives
+  var speakingEntry = null; // entry currently being read aloud (TTS)
+  var SPEAKER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+  var PENCIL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>';
 
   function curCode() { return LANGS[lang].code; }
 
@@ -109,12 +114,55 @@
     return line;
   }
 
+  function smallBtn(label, cls) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = label;
+    return b;
+  }
+
   function renderCards(scrollNew) {
+    if (editLock) return; // typing in the editor must survive re-renders
     pairsView.querySelectorAll('.pair-card').forEach(function (n) { n.remove(); });
     pairsEmpty.style.display = entries.length ? 'none' : '';
     entries.forEach(function (e) {
       var card = document.createElement('div');
       card.className = 'pair-card o-' + e.code;
+      if (editingEntry === e) {
+        var ta = document.createElement('textarea');
+        ta.className = 'edit-area';
+        ta.value = e.orig;
+        card.appendChild(ta);
+        var row = document.createElement('div');
+        row.className = 'edit-row';
+        var saveB = smallBtn('သိမ်းမယ်', 'btn gold small');
+        saveB.addEventListener('click', function () { saveEdit(e, ta); });
+        var cancelB = smallBtn('မလုပ်တော့', 'btn ghost small');
+        cancelB.addEventListener('click', function () { cancelEdit(); });
+        row.appendChild(cancelB);
+        row.appendChild(saveB);
+        card.appendChild(row);
+        pairsView.appendChild(card);
+        return;
+      }
+      var tools = document.createElement('div');
+      tools.className = 'card-tools';
+      var playB = document.createElement('button');
+      playB.type = 'button';
+      playB.className = 'tool-btn' + (speakingEntry === e ? ' playing' : '');
+      playB.setAttribute('aria-label', 'အသံနဲ့ နားထောင်');
+      playB.innerHTML = SPEAKER_SVG;
+      playB.addEventListener('click', function () { speakEntry(e); });
+      var editB = document.createElement('button');
+      editB.type = 'button';
+      editB.className = 'tool-btn';
+      editB.setAttribute('aria-label', 'စာသား ပြင်မယ်');
+      editB.innerHTML = PENCIL_SVG;
+      editB.addEventListener('click', function () { startEdit(e); });
+      tools.appendChild(playB);
+      tools.appendChild(editB);
+      card.appendChild(tools);
       if (showLangs[e.code]) card.appendChild(lineEl(e.code, e.orig));
       ORDER.forEach(function (code) {
         if (code === e.code || !showLangs[code]) return;
@@ -133,6 +181,10 @@
   clearBtn.addEventListener('click', function () {
     entries = [];
     transChain = Promise.resolve();
+    editingEntry = null;
+    editLock = false;
+    speakingEntry = null;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
     renderCards(false);
   });
 
@@ -192,12 +244,9 @@
       });
   }
 
-  function addEntry(text) {
-    var from = curCode();
-    var e = { orig: text, code: from, trans: {} };
-    ORDER.forEach(function (code) { if (code !== from) e.trans[code] = null; });
-    entries.push(e);
-    renderCards(true);
+  function queueTranslations(e) {
+    var from = e.code;
+    var text = e.orig;
     ORDER.forEach(function (to) {
       if (to === from) return;
       transChain = transChain.then(function () {
@@ -208,6 +257,61 @@
         }).then(function () { renderCards(false); });
       });
     });
+  }
+
+  function addEntry(text) {
+    var from = curCode();
+    var e = { orig: text, code: from, trans: {} };
+    ORDER.forEach(function (code) { if (code !== from) e.trans[code] = null; });
+    entries.push(e);
+    renderCards(true);
+    queueTranslations(e);
+  }
+
+  // ---------------------------------------------------------------------
+  // Card tools: edit the text (translations regenerate), read it aloud
+  // ---------------------------------------------------------------------
+  function startEdit(e) {
+    editingEntry = e;
+    renderCards(false);
+    editLock = true;
+    var ta = pairsView.querySelector('.edit-area');
+    if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  }
+  function cancelEdit() {
+    editingEntry = null;
+    editLock = false;
+    renderCards(false);
+  }
+  function saveEdit(e, ta) {
+    var t = ta.value.trim();
+    editingEntry = null;
+    editLock = false;
+    if (t && t !== e.orig) {
+      e.orig = t;
+      ORDER.forEach(function (code) { if (code !== e.code) e.trans[code] = null; });
+      renderCards(false);
+      queueTranslations(e); // translations follow the edited text
+    } else {
+      renderCards(false);
+    }
+  }
+
+  function speakEntry(e) {
+    if (!window.speechSynthesis) {
+      showLiveError('ဒီ browser မှာ အသံဖတ် feature မရပါ');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    if (speakingEntry === e) { speakingEntry = null; renderCards(false); return; }
+    var u = new SpeechSynthesisUtterance(e.orig);
+    u.lang = { my: 'my-MM', en: 'en-US', th: 'th-TH' }[e.code];
+    speakingEntry = e;
+    u.onend = u.onerror = function () {
+      if (speakingEntry === e) { speakingEntry = null; renderCards(false); }
+    };
+    window.speechSynthesis.speak(u);
+    renderCards(false);
   }
 
   // ---------------------------------------------------------------------

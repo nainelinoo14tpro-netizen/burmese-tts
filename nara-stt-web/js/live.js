@@ -560,7 +560,7 @@
     // at an empty section with no clue): surface the real error on
     // the page and let a tap retry.
     try {
-      if (!tz.tts) tz.tts = await import('./js/nara/tts.js');
+      if (!tz.tts) tz.tts = await import('./nara/tts.js');
     } catch (err) {
       console.warn('thazin tts.js load failed', err);
       tz.errMsg = 'tts.js: ' + (err && err.message ? err.message : err);
@@ -569,7 +569,7 @@
       return;
     }
     try {
-      if (!tz.front) tz.front = await import('./js/nara/frontend.js');
+      if (!tz.front) tz.front = await import('./nara/frontend.js');
     } catch (err) {
       console.warn('thazin frontend.js load failed', err);
       tz.errMsg = 'frontend.js: ' + (err && err.message ? err.message : err);

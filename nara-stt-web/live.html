@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0e">
+<title>Live စမ်းသပ်ချက် · အသံ → စာ (Online)</title>
+<meta name="description" content="Online live speech recognition စမ်းသပ်ချက် — Chrome Web Speech API (my-MM)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d9a83f'/%3E%3Cg fill='%23201703'%3E%3Crect x='14' y='26' width='5' height='12' rx='2.5'/%3E%3Crect x='23' y='18' width='5' height='28' rx='2.5'/%3E%3Crect x='32' y='24' width='5' height='16' rx='2.5'/%3E%3Crect x='41' y='14' width='5' height='36' rx='2.5'/%3E%3Crect x='50' y='27' width='5' height='10' rx='2.5'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0c0e;
+    --surface: #14161a;
+    --surface-2: #1d2026;
+    --border: #2a2e37;
+    --text: #f4f1ea;
+    --muted: #a7adb8;
+    --gold: #d9a83f;
+    --gold-bright: #eec96a;
+    --gold-ink: #201703;
+    --gold-soft: rgba(217, 168, 63, 0.13);
+    --error-bg: #2e1a1a;
+    --error-border: #5f3230;
+    --error-text: #f0b9b3;
+    --r-lg: 20px;
+    --r-md: 14px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Padauk", "Noto Sans Myanmar", "Myanmar Text", system-ui, sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+  .app {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+    background: radial-gradient(120% 300px at 50% -80px, rgba(217, 168, 63, 0.15), rgba(217, 168, 63, 0) 70%);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 100dvh;
+  }
+  .masthead h1 { margin: 0; font-size: 1.375rem; line-height: 1.3; }
+  .tagline { margin: 2px 0 0; color: var(--muted); }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 16px;
+  }
+  .mic-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 0 2px; }
+  #micBtn {
+    width: 118px; height: 118px; border-radius: 50%;
+    border: none; cursor: pointer;
+    background: radial-gradient(120% 120% at 30% 25%, var(--gold-bright), var(--gold) 60%, #b8892e);
+    color: var(--gold-ink);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+    box-shadow: 0 8px 28px rgba(217, 168, 63, 0.25);
+  }
+  #micBtn:active { transform: scale(0.96); }
+  #micBtn.listening { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(217, 168, 63, 0.45), 0 8px 28px rgba(217,168,63,0.25); }
+    50% { box-shadow: 0 0 0 18px rgba(217, 168, 63, 0), 0 8px 28px rgba(217,168,63,0.25); }
+  }
+  #micBtn svg { width: 52px; height: 52px; }
+  #status { color: var(--muted); text-align: center; min-height: 1.5em; }
+  #status.on { color: var(--gold-bright); }
+  #timer { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #liveBox {
+    min-height: 3.2em;
+    background: var(--surface-2);
+    border: 1px dashed var(--border);
+    border-radius: var(--r-md);
+    padding: 10px 12px;
+    color: var(--gold-bright);
+  }
+  #liveBox:empty::before { content: "ပြောနေတုန်း စာသား ဒီမှာ တန်းပေါ်လာမယ်…"; color: var(--muted); }
+  .row-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .row-head h2 { margin: 0; font-size: 1.0625rem; }
+  #copyBtn {
+    background: var(--gold); color: var(--gold-ink); border: none; cursor: pointer;
+    font-family: inherit; font-weight: 700; font-size: 0.875rem;
+    padding: 8px 16px; border-radius: 999px;
+  }
+  #copyBtn:active { transform: scale(0.97); }
+  #finalText {
+    width: 100%; min-height: 150px; resize: vertical;
+    background: var(--surface-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--r-md);
+    padding: 10px 12px; font-family: inherit; font-size: 0.9375rem; line-height: 1.7;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .ghost-btn {
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+    font-family: inherit; font-size: 0.875rem; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  }
+  #errBox {
+    display: none;
+    background: var(--error-bg); border: 1px solid var(--error-border); color: var(--error-text);
+    border-radius: var(--r-md); padding: 10px 12px;
+  }
+  .note { color: var(--muted); font-size: 0.75rem; }
+  a { color: var(--gold-bright); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="masthead">
+    <h1>Live စမ်းသပ်ချက် — အသံ → စာ</h1>
+    <p class="tagline">Online ပုံစံ · Chrome ရဲ့ speech service (မြန်မာ my-MM) · internet လိုပါတယ်</p>
+  </header>
+
+  <section class="panel">
+    <div class="mic-wrap">
+      <button id="micBtn" aria-label="စပြောမယ် / ရပ်မယ်">
+        <svg id="micIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3.5"/></svg>
+        <svg id="stopIcon" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      </button>
+      <div id="status">မိုက်ခလုတ် နှိပ်ပြီး စပြောပါ</div>
+      <div id="timer"></div>
+    </div>
+    <div id="errBox" role="alert"></div>
+    <p class="note" style="margin:10px 0 0">ဒါက စမ်းသပ်ချက် page ပါ — မြန်မာ live ရမရ ဒီမှာ အဖြေ ထွက်မယ်။ မရရင် offline ပုံစံ (Nara SAR) ကို ပြန်သုံးပါ။</p>
+  </section>
+
+  <section class="panel">
+    <div class="row-head"><h2>ပြောနေတုန်း (live)</h2></div>
+    <div id="liveBox"></div>
+  </section>
+
+  <section class="panel">
+    <div class="row-head">
+      <h2>စာသား ရလဒ်</h2>
+      <button id="copyBtn">Copy ယူမယ်</button>
+    </div>
+    <textarea id="finalText" placeholder="အတည်ပြုပြီး စာသားတွေ ဒီမှာ စုလာမယ်…"></textarea>
+    <div class="btn-row">
+      <button class="ghost-btn" id="clearBtn">အကုန် ဖျက်မယ်</button>
+    </div>
+  </section>
+
+  <p class="note">Offline ပုံစံ (model 449.8 MB, internet မလို): <a href="./index.html">Nara SAR page</a> · Engine: Chrome Web Speech API (Google speech service), lang = my-MM</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var micBtn = document.getElementById('micBtn');
+  var micIcon = document.getElementById('micIcon');
+  var stopIcon = document.getElementById('stopIcon');
+  var statusEl = document.getElementById('status');
+  var timerEl = document.getElementById('timer');
+  var liveBox = document.getElementById('liveBox');
+  var finalText = document.getElementById('finalText');
+  var errBox = document.getElementById('errBox');
+
+  function showError(msg) {
+    errBox.textContent = msg;
+    errBox.style.display = 'block';
+  }
+  function hideError() { errBox.style.display = 'none'; }
+
+  if (!SR) {
+    micBtn.disabled = true;
+    statusEl.textContent = 'ဒီ browser မှာ Speech Recognition မရှိပါ';
+    showError('ဒီ browser က online speech recognition မထောက်ပံ့ပါ — Chrome browser နဲ့ ဖွင့်ပြီး စမ်းပါ။');
+    return;
+  }
+
+  var rec = null;
+  var wantOn = false;       // user intent: listening session active
+  var running = false;      // recognition object currently running
+  var netErrCount = 0;
+  var startTs = 0;
+  var timerId = null;
+
+  function fmtTime(ms) {
+    var s = Math.floor(ms / 1000);
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+  function startTimer() {
+    startTs = Date.now();
+    timerEl.textContent = '0:00';
+    timerId = setInterval(function () { timerEl.textContent = fmtTime(Date.now() - startTs); }, 500);
+  }
+  function stopTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+  }
+
+  function setUi(on) {
+    micBtn.classList.toggle('listening', on);
+    micIcon.style.display = on ? 'none' : '';
+    stopIcon.style.display = on ? '' : 'none';
+    statusEl.classList.toggle('on', on);
+    statusEl.textContent = on ? 'နားထောင်နေတယ်… ပြောပါ' : 'မိုက်ခလုတ် နှိပ်ပြီး စပြောပါ';
+  }
+
+  function buildRecognizer() {
+    var r = new SR();
+    r.lang = 'my-MM';
+    r.continuous = true;
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+
+    r.onresult = function (ev) {
+      var interim = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        var res = ev.results[i];
+        var txt = res[0] && res[0].transcript ? res[0].transcript : '';
+        if (res.isFinal) {
+          var cur = finalText.value;
+          finalText.value = (cur && !/\s$/.test(cur) ? cur + ' ' : cur) + txt;
+          finalText.scrollTop = finalText.scrollHeight;
+        } else {
+          interim += txt;
+        }
+      }
+      liveBox.textContent = interim;
+    };
+
+    r.onerror = function (ev) {
+      var code = ev.error || '';
+      if (code === 'language-not-supported') {
+        wantOn = false;
+        showError('အဖြေ ထွက်ပြီ: မြန်မာ (my-MM) ကို ဒီ online service က မထောက်ပံ့ပါ — Online Live ဒီနည်းနဲ့ မရပါ။ Nelo ကို ဒီ message ပြပါ။');
+      } else if (code === 'not-allowed' || code === 'service-not-allowed') {
+        wantOn = false;
+        showError('Mic permission မရပါ — browser address bar နားက lock ပုံ → Site settings → Microphone ကို Allow ပေးပြီး ပြန်စမ်းပါ။');
+      } else if (code === 'audio-capture') {
+        wantOn = false;
+        showError('Mic မတွေ့ပါ / mic ကနေ အသံ မဝင်ပါ — mic ကို စစ်ပြီး ပြန်စမ်းပါ။');
+      } else if (code === 'network') {
+        netErrCount++;
+        if (netErrCount >= 3) {
+          wantOn = false;
+          showError('Network error ထပ်ခါထပ်ခါ ဖြစ်နေတယ် — Google speech service ဆီ ချိတ်မရပါ (internet connection ကို စစ်ပါ)။ Nelo ကို ပြောပြပါ။');
+        }
+      }
+      // 'no-speech' / 'aborted' → onend handles restart
+    };
+
+    r.onend = function () {
+      running = false;
+      if (wantOn) {
+        // Chrome stops on its own after pauses; restart while the user wants it on.
+        setTimeout(function () {
+          if (wantOn && !running) {
+            try { r.start(); running = true; } catch (e) { /* already running */ }
+          }
+        }, 250);
+      } else {
+        setUi(false);
+        stopTimer();
+      }
+    };
+    return r;
+  }
+
+  micBtn.addEventListener('click', function () {
+    hideError();
+    if (!wantOn) {
+      wantOn = true;
+      netErrCount = 0;
+      if (!rec) rec = buildRecognizer();
+      try { rec.start(); running = true; } catch (e) { /* already running */ }
+      setUi(true);
+      startTimer();
+    } else {
+      wantOn = false;
+      liveBox.textContent = '';
+      if (rec && running) { try { rec.stop(); } catch (e) {} }
+      setUi(false);
+      stopTimer();
+    }
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var t = finalText.value;
+    if (!t) return;
+    function done() {
+      var b = document.getElementById('copyBtn');
+      var old = b.textContent;
+      b.textContent = 'Copy ရပြီ ✓';
+      setTimeout(function () { b.textContent = old; }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(done, function () {
+        finalText.select(); document.execCommand('copy'); done();
+      });
+    } else {
+      finalText.select(); document.execCommand('copy'); done();
+    }
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', function () {
+    finalText.value = '';
+    liveBox.textContent = '';
+  });
+})();
+</script>
+</body>
+</html>

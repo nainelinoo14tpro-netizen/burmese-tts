@@ -203,6 +203,7 @@
     speakingEntry = null;
     speakingCode = null;
     if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (window.NeloNative) window.NeloNative.stopSpeak();
     renderCards(false);
   });
 
@@ -240,7 +241,26 @@
     });
   });
 
+  // Inside the Android app, translation runs through the native shell
+  // (no CORS, no browser): window.NeloNative.translate(id, text, from, to)
+  // calls back __neloTxDone(id, ok, text).
+  var txSeq = 0;
+  var txPending = {};
+  window.__neloTxDone = function (id, ok, text) {
+    var p = txPending[id];
+    if (!p) return;
+    delete txPending[id];
+    if (ok && text) p.resolve(text); else p.reject(new Error('native-tx'));
+  };
+
   function translateText(text, from, to) {
+    if (window.NeloNative && window.NeloNative.translate) {
+      return new Promise(function (resolve, reject) {
+        var id = ++txSeq;
+        txPending[id] = { resolve: resolve, reject: reject };
+        window.NeloNative.translate(id, text, from, to);
+      });
+    }
     var body = new URLSearchParams();
     body.set('q', text);
     return fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + from + '&tl=' + to + '&dt=t', { method: 'POST', body: body })
@@ -317,6 +337,21 @@
     }
   }
 
+  // Native TTS callbacks (Android app shell).
+  var ttsSeq = 0;
+  var ttsPendingId = 0;
+  window.__neloTtsDone = function (id) {
+    if (id !== ttsPendingId) return;
+    speakingEntry = null; speakingCode = null;
+    renderCards(false);
+  };
+  window.__neloTtsUnsupported = function (id) {
+    if (id !== ttsPendingId) return;
+    speakingEntry = null; speakingCode = null;
+    showLiveError('ဒီဖုန်းမှာ အဲဒီဘာသာ အသံဖတ် မရပါ');
+    renderCards(false);
+  };
+
   function speakLine(e, code, text) {
     // Burmese originals: once the Thazin pack is downloaded, play its
     // pre-generated audio. While a line is still generating its
@@ -328,6 +363,22 @@
       tzPregen(e);
     }
     tzStopAudio();
+    if (window.NeloNative && window.NeloNative.speak) {
+      // Android app: the phone voice is the device's own TTS engine,
+      // driven natively (WebView has no working speechSynthesis).
+      window.NeloNative.stopSpeak();
+      if (speakingEntry === e && speakingCode === code) {
+        speakingEntry = null; speakingCode = null;
+        renderCards(false);
+        return;
+      }
+      speakingEntry = e;
+      speakingCode = code;
+      ttsPendingId = ++ttsSeq;
+      window.NeloNative.speak(ttsPendingId, text, { my: 'my-MM', en: 'en-US', th: 'th-TH' }[code]);
+      renderCards(false);
+      return;
+    }
     if (!window.speechSynthesis) {
       showLiveError('ဒီ browser မှာ အသံဖတ် feature မရပါ');
       return;
@@ -656,6 +707,7 @@
 
   function tzPlayEntry(e) {
     if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (window.NeloNative) window.NeloNative.stopSpeak();
     speakingEntry = null;
     speakingCode = null;
     tzPlayingEntry = e;
